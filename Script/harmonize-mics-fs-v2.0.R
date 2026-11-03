@@ -170,40 +170,37 @@ apply_value_labels <- function(df, spec) {
   df
 }
 
-merge_hl <- function(d_fs, d_hl, spec, col) {
-  cw <- spec$crosswalk
-  hl_rows <- cw[cw$source_file == "hl", , drop = FALSE]
+merge_hl = function(d_fs, d_hl, spec, col) {
+       cw = spec$crosswalk
+  hl_rows = cw[cw$source_file == "hl", , drop = FALSE]
   if (nrow(hl_rows) == 0) return(d_fs)
-  srcs <- unique(unlist(lapply(hl_rows[[col]], parse_sources)))
-  srcs <- srcs[nzchar(srcs)]
+  srcs = unique(unlist(lapply(hl_rows[[col]], parse_sources)))
+  srcs = srcs[nzchar(srcs)]
   if (!all(c("HH1", "HH2") %in% names(d_hl))) {
     stop("hl.sav is missing HH1/HH2")
   }
-  ln_hl <- if ("HL3" %in% names(d_hl)) "HL3" else if ("LN" %in% names(d_hl)) "LN" else {
-    stop("hl.sav is missing HL3/LN")
-  }
-  keep <- unique(c("HH1", "HH2", ln_hl, intersect(srcs, names(d_hl))))
-  hl <- d_hl[keep]
-  names(hl)[names(hl) == ln_hl] <- "LN"
-  if (anyDuplicated(hl[c("HH1", "HH2", "LN")]) > 0) {
-    hl <- dplyr::distinct(hl, HH1, HH2, LN, .keep_all = TRUE)
-  }
-  drop_from_fs <- setdiff(intersect(srcs, names(d_fs)), c("HH1", "HH2", "LN"))
+  ln_hl = "HL1"
+  keep  = unique(c("HH1", "HH2", ln_hl, intersect(srcs, names(d_hl))))
+     hl = d_hl[keep]
+  names(hl)[names(hl) == ln_hl] = "LN"
+  if (anyDuplicated(hl[c("HH1", "HH2", "LN")]) > 0) stop("HH1 HH2 HL1 is not unique in hl.sav") 
+  
+  drop_from_fs = setdiff(intersect(srcs, names(d_fs)), c("HH1", "HH2", "LN"))
   if (length(drop_from_fs) > 0) {
-    d_fs <- d_fs[setdiff(names(d_fs), drop_from_fs)]
+    d_fs = d_fs[setdiff(names(d_fs), drop_from_fs)]
   }
   dplyr::left_join(d_fs, hl, by = c("HH1", "HH2", "LN"))
 }
 
-harmonize_survey <- function(path, iso, year, spec) {
-  col <- survey_col(iso, year)
-  cw <- spec$crosswalk
+harmonize_survey = function(path, iso, year, spec) {
+  col = survey_col(iso, year)
+   cw = spec$crosswalk
   if (!col %in% names(cw)) {
     stop("Spec crosswalk has no column ", col)
   }
 
-  d <- haven::read_sav(path)
-  id_vars <- c("HH1", "HH2", "LN")
+  d = haven::read_sav(path)
+  id_vars = c("HH1", "HH2", "LN")
   if (!all(id_vars %in% names(d))) {
     stop("Missing identifier columns in ", path)
   }
@@ -211,58 +208,58 @@ harmonize_survey <- function(path, iso, year, spec) {
     stop("HH1 HH2 LN do not uniquely identify children in ", path)
   }
 
-  hl_path <- file.path(dirname(path), "hl.sav")
+  hl_path = file.path(dirname(path), "hl.sav")
   if (!file.exists(hl_path)) stop("hl.sav not found next to ", path)
-  d_hl <- haven::read_sav(hl_path)
-  d <- merge_hl(d, d_hl, spec, col)
+  d_hl = haven::read_sav(hl_path)
+     d = merge_hl(d, d_hl, spec, col)
 
-  d <- apply_repairs(d, spec$repairs, iso, year, "before_rename")
+     d = apply_repairs(d, spec$repairs, iso, year, "before_rename")
 
-  out <- tibble::tibble(.dummy = rep(1, nrow(d)))
+   out = tibble::tibble(.dummy = rep(1, nrow(d)))
   for (i in seq_len(nrow(cw))) {
-    hname <- cw$harmonized_name[i]
-    cell <- cw[[col]][i]
-    cell <- if (is.null(cell) || length(cell) == 0) NA_character_ else as.character(cell)
+    hname = cw$harmonized_name[i]
+     cell = cw[[col]][i]
+     cell = if (is.null(cell) || length(cell) == 0) NA_character_ else as.character(cell)
     if (identical(cell, "(folder)")) {
       if (identical(hname, "country_iso3")) {
-        out[[hname]] <- iso
+        out[[hname]] = iso
       } else if (identical(hname, "year")) {
-        out[[hname]] <- as.numeric(year)
+        out[[hname]] = as.numeric(year)
       } else if (identical(hname, "sample")) {
-        sv <- spec$surveys
-        hit <- sv$country_iso3 == iso & as.integer(sv$year) == as.integer(year)
-        val <- sv$ipums_sample[hit]
-        out[[hname]] <- if (length(val) >= 1) as.numeric(val[[1]]) else NA_real_
+         sv = spec$surveys
+        hit = sv$country_iso3 == iso & as.integer(sv$year) == as.integer(year)
+        val = sv$ipums_sample[hit]
+        out[[hname]] = if (length(val) >= 1) as.numeric(val[[1]]) else NA_real_
       } else {
-        out[[hname]] <- NA_character_
+        out[[hname]] = NA_character_
       }
       next
     }
-    srcs <- parse_sources(cell)
+    srcs = parse_sources(cell)
     if (length(srcs) == 0) {
-      out[[hname]] <- NA_real_
+      out[[hname]] = NA_real_
       next
     }
-    out[[hname]] <- coalesce_sources(d, srcs)
+    out[[hname]] = coalesce_sources(d, srcs)
   }
-  out$.dummy <- NULL
+  out$.dummy = NULL
 
-  out <- apply_repairs(out, spec$repairs, iso, year, "after_rename")
+  out = apply_repairs(out, spec$repairs, iso, year, "after_rename")
 
-  mapped <- apply_level_map(out, spec$level_map, iso, year)
-  out <- mapped$data
+  mapped = apply_level_map(out, spec$level_map, iso, year)
+     out = mapped$data
 
   # Numeric stack hygiene (FL26 and similar mixed types)
-  skip_chr <- "country_iso3"
+  skip_chr = "country_iso3"
   for (nm in setdiff(names(out), skip_chr)) {
     if (is.character(out[[nm]])) {
       # leave FL4 until after letter recode; if still character, try numeric
-      nums <- suppressWarnings(to_num(out[[nm]]))
+      nums = suppressWarnings(to_num(out[[nm]]))
       if (all(is.na(out[[nm]]) | !is.na(nums) | out[[nm]] %in% c("", "NA"))) {
-        out[[nm]] <- nums
+        out[[nm]] = nums
       }
     } else {
-      out[[nm]] <- to_num(out[[nm]])
+      out[[nm]] = to_num(out[[nm]])
     }
   }
 

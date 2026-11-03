@@ -46,14 +46,15 @@ row_max <- function(df, pattern) {
   }))
 }
 
-passage_len_by_lang <- function(words, lang) {
+passage_len_by_lang <- function(words, lang, iso, year) {
   out <- rep(NA_real_, length(words))
-  ok <- !is.na(lang)
+  ok <- !is.na(lang) & !is.na(iso) & !is.na(year)
   if (!any(ok)) return(out)
-  tmp <- tapply(words[ok], lang[ok], function(x) {
+  key <- paste(iso, as.integer(year), lang, sep = "_")
+  tmp <- tapply(words[ok], key[ok], function(x) {
     if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
   })
-  out[ok] <- unname(tmp[as.character(lang[ok])])
+  out[ok] <- unname(tmp[key[ok]])
   out
 }
 
@@ -75,7 +76,7 @@ assign_from_sheet <- function(d, spec, passage, dest, words_var) {
 
 blank_refusal_words <- function(d) {
   # STP/MDG/CAF: blank word counts if child did not like the story or failed practice
-  hit <- d$country_iso3 %in% c("STP", "MDG", "CAF")
+  hit = d$country_iso3 %in% c("STP", "MDG", "CAF")
   if (any(hit) && all(c("likestory", "practice_correct", "words_att") %in% names(d))) {
     drop1 <- hit & (!eq(d$likestory, 1) | ne_obs(d$practice_correct, 1))
     d$words_att[drop1] <- NA_real_
@@ -175,28 +176,43 @@ apply_derived_labels <- function(df, spec) {
   df
 }
 
-derive_mics_fl_vars <- function(outdir = "Data/AFLEARN Harmonised Data") {
-  spec <- load_mics6_spec(spec_path(outdir))
-  dta <- harmonised_dta_path(outdir, spec$version)
+derive_mics_fl_vars = function(outdir = "Data/AFLEARN Harmonised Data") {
+  spec = load_mics6_spec(spec_path(outdir))
+   dta = harmonised_dta_path(outdir, spec$version)
   if (!file.exists(dta)) stop("Harmonised file not found: ", dta)
-  d <- haven::read_dta(dta)
+  d = haven::read_dta(dta)
 
-  d <- blank_refusal_words(d)
-  d <- zwe_passage_language(d)
-  d <- assign_from_sheet(d, spec, "A", "passage_language", "words_att")
-  d <- assign_from_sheet(d, spec, "B", "passageB_language", "wordsB_att")
-  d <- assign_from_sheet(d, spec, "C", "passageC_language", "wordsC_att")
-  d <- ensure(d, c("passage_language", "passageB_language", "passageC_language"))
+  d = blank_refusal_words(d)
+  d = zwe_passage_language(d)
+  d = assign_from_sheet(d, spec, "A", "passage_language", "words_att")
+  d = assign_from_sheet(d, spec, "B", "passageB_language", "wordsB_att")
+  d = assign_from_sheet(d, spec, "C", "passageC_language", "wordsC_att")
+  d = ensure(d, c("passage_language", "passageB_language", "passageC_language"))
 
-  d <- ensure(d, c("words_att", "words_incorrect", "wordsB_att", "wordsB_incorrect",
+  d = ensure(d, c("words_att", "words_incorrect", "wordsB_att", "wordsB_incorrect",
                    "wordsC_att", "wordsC_incorrect"))
-  d$passage_length <- passage_len_by_lang(d$words_att, d$passage_language)
-  d$passageB_length <- passage_len_by_lang(d$wordsB_att, d$passageB_language)
-  d$passageC_length <- passage_len_by_lang(d$wordsC_att, d$passageC_language)
+   d$passage_length = passage_len_by_lang(d$words_att, d$passage_language, d$country_iso3, d$year)
+  d$passageB_length = passage_len_by_lang(d$wordsB_att, d$passageB_language, d$country_iso3, d$year)
+  d$passageC_length = passage_len_by_lang(d$wordsC_att, d$passageC_language, d$country_iso3, d$year)
 
-  d$reading_score <- d$words_att - d$words_incorrect
-  d$readingB_score <- d$wordsB_att - d$wordsB_incorrect
-  d$readingC_score <- d$wordsC_att - d$wordsC_incorrect
+  passage_lengths <- function(iso, year, lang, len, passage) {
+    tibble(country_iso3 = iso, year = year, passage = passage,
+           language = lang, passage_length = len) %>%
+      filter(!is.na(language) | !is.na(passage_length)) %>%
+      distinct() %>%
+      arrange(country_iso3, year, passage, language)
+  }
+  lengths_used <- bind_rows(
+    passage_lengths(d$country_iso3, d$year, d$passage_language, d$passage_length, "A"),
+    passage_lengths(d$country_iso3, d$year, d$passageB_language, d$passageB_length, "B"),
+    passage_lengths(d$country_iso3, d$year, d$passageC_language, d$passageC_length, "C")
+  )
+  message("Passage lengths used (longest words attempted by survey and language):")
+  print(lengths_used, n = Inf)
+
+   d$reading_score = d$words_att - d$words_incorrect
+  d$readingB_score = d$wordsB_att - d$wordsB_incorrect
+  d$readingC_score = d$wordsC_att - d$wordsC_incorrect
 
   d$read_comp_score <- comp_score(d, "read_comp")
   sb <- comp_score(d, "read_compB")
@@ -219,7 +235,7 @@ derive_mics_fl_vars <- function(outdir = "Data/AFLEARN Harmonised Data") {
   d$fail_practice <- if_else(eq(d$practiceC_outcome, 0), 1, d$fail_practice)
 
   skills_one <- function(score, comp, length) {
-    cutoff <- trunc(0.9 * length)
+    cutoff <- 0.9 * length
     if_else(
       present(score),
       as.numeric(eq(comp, 5) & ge_obs(score, cutoff)),
@@ -227,7 +243,7 @@ derive_mics_fl_vars <- function(outdir = "Data/AFLEARN Harmonised Data") {
     )
   }
   pct_one <- function(score, length) {
-    cutoff <- trunc(0.9 * length)
+    cutoff <- 0.9 * length
     if_else(present(score), as.numeric(ge_obs(score, cutoff)), NA_real_)
   }
   d <- ensure(d, c("read_comp_score", "read_compB_score", "read_compC_score"))
