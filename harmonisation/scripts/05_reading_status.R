@@ -1,0 +1,109 @@
+# Our reading status cascade 
+# AFLEARN
+
+library(dplyr)
+library(purrr)
+library(haven)
+
+fls = read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+
+# Number of items answered correctly (== 1); missing if the first item is missing.
+count_correct = function(...) {
+  items = list(...)
+      n = items |>
+             map(\(x) as.integer(x %in% 1)) |>
+             reduce(`+`)
+  if_else(is.na(items[[1]]), NA_integer_, n)
+}
+
+story_result = function(words_correct, accuracy, lit_score, comp_score) {
+  case_when(
+    accuracy >= 90 & comp_score == 5 ~ 5L,
+    accuracy >= 90 & lit_score == 3  ~ 4L,
+    accuracy >= 90                   ~ 3L,
+    words_correct > 0                ~ 2L,
+    words_correct == 0               ~ 1L
+  )
+}
+
+practice_result = function(correct, question_a, question_b) {
+  case_when(
+    correct == 1 & question_a %in% 1 & question_b %in% 1 ~ 3L,
+    correct == 1                                         ~ 2L,
+    !is.na(correct)                                      ~ 1L
+  )
+}
+
+fls = fls |>
+  mutate(
+    story1_lit_score  = count_correct(story1_lit1, story1_lit2, story1_lit3),
+    story1_inf_score  = count_correct(story1_inf1, story1_inf2),
+    story1_comp_score = story1_lit_score + story1_inf_score,
+    
+    story2_lit_score  = count_correct(story2_lit1, story2_lit2, story2_lit3),
+    story2_inf_score  = count_correct(story2_inf1, story2_inf2),
+    story2_comp_score = story2_lit_score + story2_inf_score,
+    
+    story1_result = story_result(story1_words_correct, story1_reading_accuracy,
+                                 story1_lit_score, story1_comp_score),
+    story2_result = story_result(story2_words_correct, story2_reading_accuracy,
+                                 story2_lit_score, story2_comp_score),
+    best_story_result = pmax(story1_result, story2_result, na.rm = TRUE),
+    
+    practice1_result = practice_result(practice1_correct, practice1_questionA, practice1_questionB),
+    practice2_result = practice_result(practice2_correct, practice2_questionA, practice2_questionB),
+    best_practice_result = pmax(practice1_result, practice2_result, na.rm = TRUE),
+    
+    best_reading_result = coalesce(best_story_result + 3L, best_practice_result),
+    
+    # Story 2 only replaces Story 1 when Story 1 is non-missing.
+    best_comp_score = if_else(
+      !is.na(story1_comp_score) & story2_comp_score > story1_comp_score,
+      story2_comp_score, story1_comp_score, missing = story1_comp_score
+    ),
+    best_comp_score = if_else(is.na(best_comp_score) & !is.na(best_reading_result),
+                              0L, best_comp_score),
+    
+    child_refused = case_when(
+      likestory2 %in% c(1, 2, 3, 11, 12, 13, 14) ~ 0L,
+      !is.na(likestory1)                         ~ as.integer(likestory1 != 1)
+    )
+  )
+
+status_labels = c(
+  "Caregiver not interviewed" = 0, "Age <7 or >14" = 1, "Caregiver refused FLS module" = 2,
+  "Child refused FLS module" = 3, "Language mismatch" = 4, "Child did not want to read" = 5,
+  "Did not read practice sentence correctly" = 6,
+  "All words in practice sentence correct but questions incorrect" = 7,
+  "Passed practice but missing passage" = 8, "Read zero words correctly" = 9,
+  "Accuracy less than 90%" = 10, "Accuracy 90%+" = 11,
+  "All 3 literal questions correct" = 12, "All 5 questions correct" = 13,
+  "FLS not completed" = 14
+)
+
+fls = fls |>
+  select(-any_of("status")) |>
+  mutate(
+    status = case_when(
+      !is.na(best_reading_result)          ~ best_reading_result + 5L,
+      child_refused == 1                   ~ 5L,
+      child_consent == 2                   ~ 3L,
+      fl_consent == 2                      ~ 2L,
+      is.na(age) | age < 7 | age > 14      ~ 1L,
+      is.na(interview_result) | interview_result != 1 ~ 0L
+    ),
+    status = if_else(
+      !is.na(fl_child_result) & fl_child_result != 1 & (is.na(status) | status > 3),
+      14L, status, missing = status
+    ),
+    status = coalesce(status, 4L),
+    status = labelled(as.double(status), labels = status_labels)
+  ) |>
+  select(-story1_result, -story2_result, best_story_result, -practice1_result,
+         -practice2_result,-best_practice_result, -best_reading_result)
+
+count(fls, status = as_factor(status))
+print("Writing the new afr-mics-harmonised-fls-v1")
+
+saveRDS(fls, "afr-mics-harmonised-fls-v1.rds")
+write_dta(fls, "afr-mics-harmonised-fls-v1.dta")
