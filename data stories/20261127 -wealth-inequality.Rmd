@@ -1,0 +1,105 @@
+## Learning inequalities by wealth {#c06-wealth}
+
+### Research question
+
+> Do wealth inequalities look the same when learning is measured using a binary proficiency indicator versus the full score distribution?
+
+This example illustrates why outcome choice matters.
+
+When overall proficiency is very low, children in both the poorest and richest quintiles may mostly fall below the benchmark. A binary indicator can therefore make the groups look more similar than their underlying performance actually is.
+
+Standard MICS wealth quintiles are:
+
+``` text
+1 poorest
+2 second
+3 middle
+4 fourth
+5 richest
+```
+
+### Compare proficiency by wealth
+
+```{r eval=FALSE}
+des %>%
+  filter(age >= 7, age <= 14) %>%
+  group_by(country_iso3, windex5) %>%
+  summarise(
+    foundational_num = survey_mean(
+      foundational_numeracy,
+      vartype = "ci",
+      na.rm = TRUE
+    )
+  )
+```
+
+### Compare average numeracy score by wealth
+
+```{r eval=FALSE}
+des %>%
+  filter(age >= 7, age <= 14) %>%
+  group_by(country_iso3, windex5) %>%
+  summarise(
+    mean_num = survey_mean(
+      numeracy_total,
+      vartype = "ci",
+      na.rm = TRUE
+    )
+  )
+```
+
+### Focus on poorest versus richest
+
+A compact inequality measure is the richest-poorest difference.
+
+In R, first estimate each quintile and then calculate the contrast, or use a survey regression.
+
+```{r eval=FALSE}
+model <- svyglm(
+  numeracy_total ~ factor(windex5),
+  design = subset(
+    des,
+    age >= 7 & age <= 14
+  )
+)
+
+summary(model)
+```
+
+The coefficient on the richest category relative to the poorest gives the adjusted-by-design difference in mean score, with no other covariates.
+
+### Why the two inequality measures can differ
+
+Imagine:
+
+``` text
+Poorest: mean 5/21, proficiency 1%
+Richest: mean 10/21, proficiency 4%
+```
+
+The proficiency gap is only three percentage points, but the average score differs by five items.
+
+The benchmark is not wrong. It answers a different question:
+
+> What share reaches a demanding threshold?
+
+The mean score asks:
+
+> How far through the observed skill progression are children?
+
+For inequality analysis, showing both is often more informative.
+
+### Suggested figure
+
+For each country, plot two wealth gradients:
+
+``` text
+Panel A: proficiency by wealth quintile
+Panel B: mean score by wealth quintile
+```
+
+Use the same quintile ordering and clearly different y-axis labels.
+
+### Output to add
+
+Select two or three countries that illustrate different patterns rather than reproducing all countries in the body of the guide. The full results can remain in downloadable code/output.

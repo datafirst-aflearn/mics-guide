@@ -11,8 +11,8 @@ scripts <- c(
   "scripts/01_unzip.R",                # take the files out of the download
   "scripts/02_prepare_background.R",   # background variables, one name for all surveys
   "scripts/03_prepare_fls.R",          # the reading stories and numeracy answers
-  "scripts/04_compute_fls.R",           # foundational reading and numeracy
-  "scripts/05_reading_status.R"
+  "scripts/04_compute_fls.R",          # foundational reading and numeracy
+  "scripts/05_reading_status.R"        # a reading result cascade
 )
 
 for (script in scripts) {
