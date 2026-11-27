@@ -1,9 +1,9 @@
-## Appendix {-}
-## Downloading IPUMS version {#c01-ipums}
+# Appendices {-}
+# Downloading IPUMS version {#c01-ipums}
 
 [IPUMS MICS](https://mics.ipums.org/mics/) lets you work with MICS microdata across countries without downloading every variable from every original survey microdata file. You select the unit of observation, country surveys and variables. IPUMS then supplies the original UNICEF source microdata together with syntax that harmonises those selections and builds a pooled microdata extract. For many multi-country research, this reduces data preparation. This includes the unpacking of the country surveys you previously saw in [Getting UNICEF MICS data](#c01-unicef).
 
-### Download IPUMS MICS microdata
+## Download IPUMS MICS microdata
 
 1.  Open IPUMS MICS <https://mics.ipums.org/mics/>
 2.  Click SELECT DATA and choose a unit of observation. For the FLS module, use children aged 5–17.
@@ -21,7 +21,7 @@ Some household or parent items are already attached to the `fs` file while other
 
 IPUMS documents each variable's universe, codes and questionnaire text. Comparisons go wrong when universes differ across surveys. See the [IPUMS MICS FAQ](https://mics.ipums.org/mics-action/faq).
 
-### Multi-passage reading {#ipums-reading-warning}
+## Multi-passage reading {#ipums-reading-warning}
 
 ::: warningbox-header
 **Do not use the IPUMS reading variables for a MICS6 survey that administered more than one reading passage.**
