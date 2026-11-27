@@ -11,7 +11,6 @@ rmd_files:
   - index.Rmd
   - 01-getting-mics6-data.Rmd
   - 01a-unicef-mics.Rmd
-  - 01c-ipums-mics.Rmd
   - 02-whats-in-the-data.Rmd
   - 02a-files-and-sample.Rmd
   - 02b-fls-assessments.Rmd
@@ -23,6 +22,7 @@ rmd_files:
   - 05a-weights.Rmd
   - 05b-one-survey.Rmd
   - 05c-pooling-and-se.Rmd
-  - 03-r.Rmd
-  - 04-stata.Rmd
+  - appendix-ipums-mics.Rmd
+ # - 03-r.Rmd
+ # - 04-stata.Rmd
 after_render: ["R/publish-nav.R"]
