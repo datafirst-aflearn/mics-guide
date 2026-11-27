@@ -18,7 +18,8 @@ library(here)        # paths that start from the project folder
 # ── Folders ─────────────────────────────────────────────────────────
 raw_dir          = "data/raw"           
 crosswalk_dir    = "crosswalk"
-unicef_dir       = "data/raw/unicef"  
+unicef_dir       = "data/raw/unicef" 
+intermediate_dir = "data/intermediate"
 final_dir        = "data/final"         # the analysis file (04)
 output_dir       = "outputs"               # your tables and figures
 

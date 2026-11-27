@@ -29,9 +29,9 @@
 source("scripts/00_setup.R")
 
 # Trim names so a trailing space in a crosswalk cell cannot rename a column.
-background <- readRDS(file.path(final_dir, "background.rds")) %>% rename_with(str_trim)
+background <- readRDS(file.path(final_dir, "intermediate/background.rds")) %>% rename_with(str_trim)
 fls <- background %>%
-  left_join(readRDS(file.path(final_dir, "fls.rds")), by = c("survey", "HH1", "HH2", "LN"))
+  left_join(readRDS(file.path(final_dir, "intermediate/fls.rds")), by = c("survey", "HH1", "HH2", "LN"))
 
 # ── Creating the language mismatch indicator ──────────────────────
 # The questionnaire offers a story in the language of instruction if the
@@ -43,12 +43,12 @@ fls <- background %>%
 # the language was never asked. The comparison uses the harmonised
 # language codes (lang_school_h, lang_home_h) and stories$language_h.
 
-passages <- stories %>%
+passages = stories %>%
   distinct(survey, language_h) %>%
   filter(!is.na(language_h)) %>%
   mutate(passage_available = 1)
 
-fls <- fls %>%
+fls = fls %>%
   mutate(language_h_offered = case_when(
     attended_current_year_fs == 1 | ever_attended == 1 ~ lang_school_h,
     TRUE ~ lang_home_h
@@ -69,7 +69,9 @@ fls <- fls %>%
 # and answered both practice questions correctly (FL15 and FL17).
 # A wrong reading skips the questions, so those children are 0.
 # Children who never reached the practice stay missing.
-fls <- fls %>%
+
+
+fls = fls %>%
   mutate(practice1_outcome = case_when(
     is.na(practice1_correct) ~ NA_real_,
     practice1_correct == 1 & practice1_questionA == 1 & practice1_questionB == 1 ~ 1,
@@ -85,7 +87,7 @@ fls <- fls %>%
 
 # ---- Reading accuracy -------------------------------------------
 # Reading accuracy is the number of words the child read correctly divided by the number of words in the story.
-# Please be aware of the quality treatments in Zimbabwe 
+
 fls = fls |>
   
   mutate(
@@ -93,48 +95,6 @@ fls = fls |>
     story2_reading_accuracy = (story2_words_correct / story2_length) * 100
   )
 
-# ── Best of the two readings ────────────────────────────────────────
-# A child may read two passages, one passage in two languages, or the
-# same language twice. Pick the reading with more words correct, and
-# keep the first reading when the counts are equal. The 90% and skills
-# choices are made only among readings that reach that bar.
-fls <- fls %>%
-  mutate(
-    met90_1 = (story1_words_correct >= 0.9 * story1_length) %in% TRUE,
-    met90_2 = (story2_words_correct >= 0.9 * story2_length) %in% TRUE,
-    skill_1 = (met90_1 & story1_lit1 == 1 & story1_lit2 == 1 & story1_lit3 == 1 &
-                 story1_inf1 == 1 & story1_inf2 == 1) %in% TRUE,
-    skill_2 = (met90_2 & story2_lit1 == 1 & story2_lit2 == 1 & story2_lit3 == 1 &
-                 story2_inf1 == 1 & story2_inf2 == 1) %in% TRUE,
-    slot_words = case_when(
-      is.na(story1_words_correct) & is.na(story2_words_correct) ~ NA_real_,
-      is.na(story2_words_correct) ~ 1,
-      is.na(story1_words_correct) ~ 2,
-      story2_words_correct > story1_words_correct ~ 2,
-      TRUE ~ 1
-    ),
-    slot_90 = case_when(
-      met90_1 & met90_2 & story2_words_correct > story1_words_correct ~ 2,
-      met90_1 ~ 1,
-      met90_2 ~ 2,
-      TRUE ~ NA_real_
-    ),
-    slot_skill = case_when(
-      skill_1 & skill_2 & story2_words_correct > story1_words_correct ~ 2,
-      skill_1 ~ 1,
-      skill_2 ~ 2,
-      TRUE ~ NA_real_
-    ),
-    best_reading_correct = if_else(slot_words == 1, story1_id, story2_id),
-    best_lang = if_else(slot_words == 1, story1_lang, story2_lang),
-    best_reading_accuracy = if_else(slot_words == 1, story1_reading_accuracy, story2_reading_accuracy),
-    best_reading_90 = if_else(slot_90 == 1, story1_id, story2_id),
-    best_reading_skills = case_when(
-      slot_skill == 1 ~ paste(story1_id, story1_lang),
-      slot_skill == 2 ~ paste(story2_id, story2_lang)
-    )
-  ) %>%
-  select(-met90_1, -met90_2, -skill_1, -skill_2, -slot_words, -slot_90, -slot_skill)
 
 
 # ---- Foundational Reading Skills ---------------------------------
@@ -172,32 +132,6 @@ fls <- fls %>%
       TRUE ~ 0
     )
   )
-
-# ── Where the child ended in the reading module ─────────────────────
-# One code per child, the first row that fits. A passage is judged on
-# the better of the two readings.
-fls = fls %>%
-  mutate(
-    no_passage = is.na(story1_words_correct) & is.na(story2_words_correct),
-    refused_story = likestory1 %in% 2 | (!(likestory1 %in% 1) & likestory2 %in% 2),
-    reading_status = case_when(
-      (interview_result > 1) %in% TRUE ~ 0,
-      !is.na(age) & !(age %in% 7:14) ~ 1,
-      is.na(age) | is.na(interview_result) ~ 12,
-      !(fl_child_result %in% 1) ~ 2,
-      fl_consent %in% 2 ~ 3,
-      child_consent %in% 2 ~ 4,
-      no_passage & lang_mismatch %in% 1 ~ 5,
-      no_passage & refused_story ~ 6,
-      no_passage & practice1_outcome %in% 0 ~ 7,
-      no_passage ~ 8,
-      !is.na(best_reading_skills) ~ 11,
-      !is.na(best_reading_90) ~ 10,
-      TRUE ~ 9
-    )
-  ) %>%
-  select(-no_passage, -refused_story)
-
 # ── Foundational Numeracy Skills ────────────────────────────────────
 fls <- fls %>%
   mutate(
@@ -256,6 +190,6 @@ missing_label <- names(fls)[vapply(fls, function(x) is.null(attr(x, "label")), l
 if (length(missing_label)) message("No variable label: ", paste(missing_label, collapse = ", "))
 
 # ── Save the analysis file ──────────────────────────────────────────
-saveRDS(fls, file.path(final_dir, "afr-mics-harmonised-fls-v2.rds"))
-write_dta(fls, file.path(final_dir, "afr-mics-harmonised-fls-v2.dta"))
-message("Wrote ", nrow(fls), " children to data/final/afr-mics-harmonised-fls-v2.rds and afr-mics-harmonised-fls-v2.dta")
+
+write_dta(fls, file.path(final_dir, "afr-mics-harmonised-fls-v1.dta"))
+message("Wrote ", nrow(fls), " children to data/final/afr-mics-harmonised-fls-v1.dta")

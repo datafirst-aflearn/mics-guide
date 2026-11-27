@@ -240,5 +240,5 @@ if (nrow(label_check)) {
   }
 }
 
-saveRDS(background, file.path(final_dir, "background.rds"))
+saveRDS(background, file.path(final_dir, "intermediate/background.rds"))
 message("Background: ", nrow(background), " children from ", length(available), " surveys")

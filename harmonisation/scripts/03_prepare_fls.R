@@ -144,5 +144,5 @@ prepare_one_survey <- function(survey) {
 available <- surveys$survey[file.exists(file.path(unicef_dir, surveys$survey, "fs.sav"))]
 fls <- map_dfr(available, function(s) { message("Foundational learning module: ", s); prepare_one_survey(s) })
 
-saveRDS(fls, file.path(final_dir, "fls.rds"))
+saveRDS(fls, file.path(final_dir, "intermediate/fls.rds"))
 message("Foundational learning module: ", nrow(fls), " children from ", length(available), " surveys")
