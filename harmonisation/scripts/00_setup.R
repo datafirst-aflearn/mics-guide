@@ -2,9 +2,7 @@
 # 00_setup.R
 # Loads the packages, sets the folder paths and reads the crosswalk.
 # Every other script runs this one first, so you never need setwd().
-#
-# Open mics_fls.Rproj before running anything: RStudio then starts in
-# the project folder, and here() builds every path from that folder.
+
 #-------------------------------------------------------------------
 
 # ── Packages ────────────────────────────────────────────────────────
@@ -18,11 +16,11 @@ library(haven)       # reading SPSS (.sav) files and Stata (.dta) files
 library(here)        # paths that start from the project folder
 
 # ── Folders ─────────────────────────────────────────────────────────
-raw_dir          = here("data", "raw")             # your download (never changed)
-crosswalk_dir    = here("crosswalk")
-unicef_dir       = here("data", "raw", "unicef")   # one folder per survey (01)
-final_dir        = here("data", "final")           # the analysis file (04)
-output_dir       = here("outputs")                 # your tables and figures
+raw_dir          = "data/raw"           
+crosswalk_dir    = "crosswalk"
+unicef_dir       = "data/raw/unicef"  
+final_dir        = "data/final"         # the analysis file (04)
+output_dir       = "outputs"               # your tables and figures
 
 for (folder in c(unicef_dir, final_dir, crosswalk_dir, 
                  file.path(output_dir, "tables"), file.path(output_dir, "figures"))) {
@@ -32,7 +30,7 @@ for (folder in c(unicef_dir, final_dir, crosswalk_dir,
 # ── The crosswalk ───────────────────────────────────────────────────
 # crosswalk/crosswalk.xlsx tells the scripts what to do for each survey.
 # Its first sheet (read_me) explains the other sheets.
-crosswalk <- here("crosswalk", "crosswalk.xlsx")
+crosswalk <- "crosswalk/crosswalk.xlsx"
 surveys   <- readxl::read_excel(crosswalk, sheet = "surveys") |> filter(include == "yes")
 variables <- readxl::read_excel(crosswalk, sheet = "variables")
 level_map <- readxl::read_excel(crosswalk, sheet = "level_map")

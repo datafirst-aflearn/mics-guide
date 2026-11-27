@@ -26,7 +26,7 @@
 # yes. "none" means the survey did not collect it.
 #-------------------------------------------------------------------
 
-source(here::here("scripts", "00_setup.R"))
+source("scripts/00_setup.R")
 
 if (!"survey_code" %in% names(surveys)) stop("The surveys sheet needs a survey_code column")
 

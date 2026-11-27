@@ -12,7 +12,6 @@ scripts <- c(
   "scripts/02_prepare_background.R",   # background variables, one name for all surveys
   "scripts/03_prepare_fls.R",          # the reading stories and numeracy answers
   "scripts/04_compute_fls.R"           # foundational reading and numeracy
-  # "scripts/analysis/01_first_look.R"  # a first table and chart in outputs/
 )
 
 for (script in scripts) {

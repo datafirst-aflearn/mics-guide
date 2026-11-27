@@ -26,7 +26,7 @@
 # What it writes: data/intermediate/fls.rds, one row per child.
 #-------------------------------------------------------------------
 
-source(here::here("scripts", "00_setup.R"))
+source("scripts/00_setup.R")
 
 # ── Which children read a story in a given language? ─────────────────
 # Most surveys have one language per story, so every child with a word

@@ -26,7 +26,7 @@
 # What it writes: data/final/mics_fls.rds (R) and mics_fls.dta (Stata).
 #-------------------------------------------------------------------
 
-source(here::here("scripts", "00_setup.R"))
+source("scripts/00_setup.R")
 
 # Trim names so a trailing space in a crosswalk cell cannot rename a column.
 background <- readRDS(file.path(final_dir, "background.rds")) %>% rename_with(str_trim)

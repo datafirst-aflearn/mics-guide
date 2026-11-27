@@ -16,7 +16,7 @@
 # this script again after adding a survey.
 #-------------------------------------------------------------------
 
-source(here::here("scripts", "00_setup.R"))
+source("scripts/00_setup.R")
 
 files_we_need <- c("fs.sav", "hl.sav", "hh.sav")
 
