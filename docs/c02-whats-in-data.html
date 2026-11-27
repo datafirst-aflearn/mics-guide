@@ -148,15 +148,15 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <li class="chapter" data-level="1.1.2" data-path="c01-download.html"><a href="c01-download.html#unpack-with-aflearns-scripts"><i class="fa fa-check"></i><b>1.1.2</b> Unpack with AFLEARN’s scripts</a></li>
 </ul></li>
 </ul></li>
-<li class="chapter" data-level="2" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html"><i class="fa fa-check"></i><b>2</b> Understanding MICS data</a>
+<li class="chapter" data-level="2" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html"><i class="fa fa-check"></i><b>2</b> Understanding MICS data</a>
 <ul>
-<li class="chapter" data-level="2.1" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#c02-files"><i class="fa fa-check"></i><b>2.1</b> Common MICS microdata files</a></li>
-<li class="chapter" data-level="2.2" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#respondent-identifiers-in-each-microdata-file"><i class="fa fa-check"></i><b>2.2</b> Respondent identifiers in each microdata file</a></li>
-<li class="chapter" data-level="2.3" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#who-is-in-the-fs-microdata-file"><i class="fa fa-check"></i><b>2.3</b> Who is in the <code>fs</code> microdata file</a></li>
-<li class="chapter" data-level="2.4" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#c02-fls"><i class="fa fa-check"></i><b>2.4</b> Foundational Learning Skills Module</a>
+<li class="chapter" data-level="2.1" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#c02-files"><i class="fa fa-check"></i><b>2.1</b> Common MICS microdata files</a></li>
+<li class="chapter" data-level="2.2" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#respondent-identifiers-in-each-microdata-file"><i class="fa fa-check"></i><b>2.2</b> Respondent identifiers in each microdata file</a></li>
+<li class="chapter" data-level="2.3" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#who-is-in-the-fs-microdata-file"><i class="fa fa-check"></i><b>2.3</b> Who is in the <code>fs</code> microdata file</a></li>
+<li class="chapter" data-level="2.4" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#c02-fls"><i class="fa fa-check"></i><b>2.4</b> Foundational Learning Skills Module</a>
 <ul>
-<li class="chapter" data-level="2.4.1" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#reading"><i class="fa fa-check"></i><b>2.4.1</b> Reading</a></li>
-<li class="chapter" data-level="2.4.2" data-path="ch-whats-in-data.html"><a href="ch-whats-in-data.html#numeracy"><i class="fa fa-check"></i><b>2.4.2</b> Numeracy</a></li>
+<li class="chapter" data-level="2.4.1" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#reading"><i class="fa fa-check"></i><b>2.4.1</b> Reading</a></li>
+<li class="chapter" data-level="2.4.2" data-path="c02-whats-in-data.html"><a href="c02-whats-in-data.html#numeracy"><i class="fa fa-check"></i><b>2.4.2</b> Numeracy</a></li>
 </ul></li>
 </ul></li>
 <li class="chapter" data-level="3" data-path="c05-survey-design.html"><a href="c05-survey-design.html"><i class="fa fa-check"></i><b>3</b> Survey design, weights and standard errors</a>
@@ -204,8 +204,8 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p class="guide-home-link">
   <a href="index.html"><i class="fa fa-arrow-left"></i> Back to guide home</a>
 </p>
-<div id="ch-whats-in-data" class="section level1 hasAnchor" number="2">
-<h1><span class="header-section-number"> 2</span> Understanding MICS data<a href="ch-whats-in-data.html#ch-whats-in-data" class="anchor-section" aria-label="Anchor link to header"></a></h1>
+<div id="c02-whats-in-data" class="section level1 hasAnchor" number="2">
+<h1><span class="header-section-number"> 2</span> Understanding MICS data<a href="c02-whats-in-data.html#c02-whats-in-data" class="anchor-section" aria-label="Anchor link to header"></a></h1>
 <p>MICS microdata are collected through face-to-face interviews in carefully selected nationally or subnationally representative sample of households. The survey primarily collects data on issues that may affect children’s lives. It routinely collects household and individual background data so that differences associated with age, gender, education, wealth, location of residence, ethnicity and other characteristics can be analysed. To this end, MICS uses several questionnaires (at most 8) which come as several microdata files with different units of observation. A useful way to think about MICS microdata is as a set of linked microdata files below:</p>
 <pre class="text"><code>HOUSEHOLD (hh)
    │
@@ -217,7 +217,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p>The household questionnaire (<code>hh</code>) tells us about the household and every member listed in it. Additional questionnaires collect more detailed information for particular populations, including women (<code>wm</code>) , men (<code>mn</code>), children under five (<code>ch</code>) and one randomly selected child aged 5–17 per household (<code>fs</code>).</p>
 
 <div id="c02-files" class="section level2 hasAnchor" number="2.1">
-<h2><span class="header-section-number">2.1</span> Common MICS microdata files<a href="ch-whats-in-data.html#c02-files" class="anchor-section" aria-label="Anchor link to header"></a></h2>
+<h2><span class="header-section-number">2.1</span> Common MICS microdata files<a href="c02-whats-in-data.html#c02-files" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>MICS6 usually contains 8 questionnaires (or, microdata files). However, each country’s national steering committee, i.e., National Statistics Office, education, labour and health ministries, and UNICEF, decides on the final set of questionnaires to be included in their survey based on an assessment of a country’s data gaps. Shown below are the typical microdata files researcher will encounter.</p>
 <table>
 <colgroup>
@@ -278,7 +278,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 </div>
 </div>
 <div id="respondent-identifiers-in-each-microdata-file" class="section level2 hasAnchor" number="2.2">
-<h2><span class="header-section-number">2.2</span> Respondent identifiers in each microdata file<a href="ch-whats-in-data.html#respondent-identifiers-in-each-microdata-file" class="anchor-section" aria-label="Anchor link to header"></a></h2>
+<h2><span class="header-section-number">2.2</span> Respondent identifiers in each microdata file<a href="c02-whats-in-data.html#respondent-identifiers-in-each-microdata-file" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>The unit of observations in each microdata file differs as shown in the previous table. This requires an understanding of the unique identifiers in these files. Below we show that the household <code>hh</code> microdata file stops at <code>HH1</code> + <code>HH2</code> identifiers. The <code>HH1</code> variable is the cluster and <code>HH2</code> is the household within the cluster. A household can be further splitted into the household member roster, <code>hl</code> file, that adds <code>HL1</code> identifier for every member, and the selected 5-17 child from each household, <code>fs</code> file, that adds <code>LN</code> identifier.</p>
 <pre class="text"><code>                         HOUSEHOLD
                             hh
@@ -300,7 +300,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warni
 <p><code>LN</code> and <code>FS4</code> identifiers are the child’s and mother or caretaker’s line numbers in the <code>fs</code> respectively. This can be the same number in <code>hl</code>, but using <code>HL1</code> identifier.</p>
 </div>
 <div id="who-is-in-the-fs-microdata-file" class="section level2 hasAnchor" number="2.3">
-<h2><span class="header-section-number">2.3</span> Who is in the <code>fs</code> microdata file<a href="ch-whats-in-data.html#who-is-in-the-fs-microdata-file" class="anchor-section" aria-label="Anchor link to header"></a></h2>
+<h2><span class="header-section-number">2.3</span> Who is in the <code>fs</code> microdata file<a href="c02-whats-in-data.html#who-is-in-the-fs-microdata-file" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p><code>fs</code> collects information on one randomly selected child aged 5–17 in every sampled household. <em>Not</em> child every who is 5-17 years old in the household member roster, <code>hl</code>, can be found in <code>fs</code>.</p>
 <pre class="text"><code>Sampled household
       │
@@ -331,11 +331,11 @@ A child aged 10 in Grade 2 can enter a grade-based Grade 2/3 estimate and still 
 
 </div>
 <div id="c02-fls" class="section level2 hasAnchor" number="2.4">
-<h2><span class="header-section-number">2.4</span> Foundational Learning Skills Module<a href="ch-whats-in-data.html#c02-fls" class="anchor-section" aria-label="Anchor link to header"></a></h2>
+<h2><span class="header-section-number">2.4</span> Foundational Learning Skills Module<a href="c02-whats-in-data.html#c02-fls" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>The Foundational Learning Skills (FLS) module assesses reading and numeracy among children aged 7–14 in the household, whether or not they are in school. Skills are those expected in early primary (about Grade 2/3).</p>
 <p>The official “foundational skills” indicators are conjunctive: the child must meet every component. The microdata still hold the items, so you can look at domains, totals, and distributions as well as the headline yes/no.</p>
 <div id="reading" class="section level3 hasAnchor" number="2.4.1">
-<h3><span class="header-section-number">2.4.1</span> Reading<a href="ch-whats-in-data.html#reading" class="anchor-section" aria-label="Anchor link to header"></a></h3>
+<h3><span class="header-section-number">2.4.1</span> Reading<a href="c02-whats-in-data.html#reading" class="anchor-section" aria-label="Anchor link to header"></a></h3>
 <pre class="text"><code>Eligible child age 7–14
           │
           ▼
@@ -369,7 +369,7 @@ FOUNDATIONAL READING SKILLS</code></pre>
 <p>Reading comparisons across countries need more caution than numeracy. Differences can reflect language of instruction, language at home, the assessment language, the adapted story, and the child’s schooling, not only reading skill. The assessment is for national monitoring with country adaptation, not a language-neutral test.</p>
 </div>
 <div id="numeracy" class="section level3 hasAnchor" number="2.4.2">
-<h3><span class="header-section-number">2.4.2</span> Numeracy<a href="ch-whats-in-data.html#numeracy" class="anchor-section" aria-label="Anchor link to header"></a></h3>
+<h3><span class="header-section-number">2.4.2</span> Numeracy<a href="c02-whats-in-data.html#numeracy" class="anchor-section" aria-label="Anchor link to header"></a></h3>
 <p>Twenty-one items in four tasks. There is no language-specific passage of varying length.</p>
 <table>
 <thead>
