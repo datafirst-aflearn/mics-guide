@@ -1,4 +1,4 @@
-## (PART) Appendix {-}
+## Appendix {-}
 ## Downloading IPUMS version {#c01-ipums}
 
 [IPUMS MICS](https://mics.ipums.org/mics/) lets you work with MICS microdata across countries without downloading every variable from every original survey microdata file. You select the unit of observation, country surveys and variables. IPUMS then supplies the original UNICEF source microdata together with syntax that harmonises those selections and builds a pooled microdata extract. For many multi-country research, this reduces data preparation. This includes the unpacking of the country surveys you previously saw in [Getting UNICEF MICS data](#c01-unicef).
