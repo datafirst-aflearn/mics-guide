@@ -1,4 +1,4 @@
-## Common MICS microdata files, keys, and who is in `fs` {#c02-files}
+## Common MICS microdata files {#c02-files}
 
 MICS6 usually contains 8 questionnaires (or, microdata files). However, each country's national steering committee, i.e., National Statistics Office, education, labour and health ministries, and UNICEF, decides on the final set of questionnaires to be included in their survey based on an assessment of a country's data gaps. Shown below are the typical microdata files researcher will encounter.
 
@@ -20,20 +20,10 @@ MICS6 usually contains 8 questionnaires (or, microdata files). However, each cou
 The Foundational Learning Skills (FLS) assessment is in `fs` microdata file. Household characteristics often still need to be added from the `hh` and `hl` microdata files.
 :::
 
-## Key identifiers in each microdata file
+## Respondent identifiers in each microdata file
 
-MICS microdata files do not share one key identifier, because the unit of observation differs. The `HH1` variable is the cluster, `HH2` is the household within the cluster, and a line number (`HL1`/`LN`/`FS4`) then picks out one person inside that household.
+The unit of observations in each microdata file differs as shown in the previous table. This requires an understanding of the unique identifiers in these files. Below we show that the household `hh` microdata file stops at `HH1` + `HH2` identifiers. The `HH1` variable is the cluster and `HH2` is the household within the cluster. A household can be further splitted into the household member roster, `hl` file, that adds `HL1` identifier for every member, and the selected 5-17 child from each household, `fs` file, that adds `LN` identifier. 
 
-``` text
-Household:              HH1 + HH2
-Person on the roster:   HH1 + HH2 + HL1
-Selected child:         fs: HH1 + HH2 + LN
-                        hl: HH1 + HH2 + HL1     (LN corresponds to HL1)
-Mother or caretaker:    fs: HH1 + HH2 + FS4
-                        hl: HH1 + HH2 + HL1     (FS4 is another person's line)
-```
-
-The household (`hh`) microdata file stops at `HH1` + `HH2`. The household can then be splitted in two: left is the household member roster (`hl` microdata file that adds `HL1` variable for every member), right is the selected child (`fs` microdata file that adds `LN` variable). It is important to note that `LN` is the child's own line number in the `fs`, which can be the same number in `hl`, but using `HL1` . `FS4` variable in the `fs` microdata file is the mother or caretaker's identifier.
 
 ``` text
                          HOUSEHOLD
@@ -55,10 +45,13 @@ The household (`hh`) microdata file stops at `HH1` + `HH2`. The household can th
                     mother/caretaker
 ```
 
+`LN` and `FS4` identifiers are the child's and mother or caretaker's line numbers in the `fs` respectively. This can be the same number in `hl`, but using `HL1` identifier. 
 
-## Who is in `fs` microdata file
 
-The `fs` microdata file contains information on one randomly selected child aged 5–17 per sampled household. Please note that it is not every child of that age in the household listing that can be found in this file.
+
+## Who is in the `fs` microdata file
+
+`fs` collects information on one randomly selected child aged 5–17 in every sampled household. *Not* child every who is 5-17 years old in the household member roster, `hl`,  can be found in `fs`. 
 
 ``` text
 Sampled household
@@ -82,8 +75,6 @@ After the random selection of the 5-17 aged child, they can either be eligible o
 
 This age range is one of the major analytical strengths of MICS. Researchers can examine foundational skills among children currently attending school, among children who have never attended, among children who attended previously but are no longer in school, by age rather than only grade, across grades, and in relation to household and family characteristics.
 
-Because MICS is household based, the assessment is not restricted to children who are present in school on an assessment day.
-
 ::: alternativebox-header
 **Name the denominator**
 :::
@@ -91,8 +82,7 @@ Because MICS is household based, the assessment is not restricted to children wh
 ::: alternativebox
 "Percentage with foundational reading skills" is incomplete until the reader knows among whom: children aged 7–14, children of Grade 2/3 age, children attending Grade 2/3, or another population you define.
 :::
-
-
+\\
 A child aged 10 in Grade 2 can enter a grade-based Grade 2/3 estimate and still be over-age for that grade. A child of Grade 2/3 age may be in another grade or out of school. Therefore, it is advisable to use these denominators separately because they answer different questions.
 
 When the rows are selected children, use `fsweight`. Adding a variable from `hh` or `hl` does not change the weight. The analysis population does.
