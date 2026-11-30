@@ -34,3 +34,6 @@ MICS_Datasets*.zip
 
 # The workflow's RStudio project is part of the repo
 !aflearn-mics/aflearn-mics.Rproj
+
+# Plots R writes when a script runs outside RStudio
+Rplots.pdf
