@@ -19,12 +19,13 @@ library(here)        # paths that start from the project folder
 raw_dir          = "data/raw"           
 crosswalk_dir    = "crosswalk"
 unicef_dir       = "data/raw/unicef" 
-intermediate_dir = "data/intermediate"
+intermediate_dir = "data/intermediate"  # prepared files (02, 03)
 final_dir        = "data/final"         # the analysis file (04)
-output_dir       = "outputs"               # your tables and figures
+tutorial_output_dir = "tutorials/outputs" # tables and figures from the tutorials
+project_output_dir  = "project/outputs"   # tables and figures from your own project
 
-for (folder in c(unicef_dir, final_dir, crosswalk_dir, 
-                 file.path(output_dir, "tables"), file.path(output_dir, "figures"))) {
+for (folder in c(unicef_dir, intermediate_dir, final_dir, crosswalk_dir,
+                 tutorial_output_dir, project_output_dir)) {
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
 }
 

@@ -18,7 +18,7 @@
 # named with "_h" (mother_edu_h, lang_home_h, water_h, ...) and this
 # script places it in the next column.
 #
-# What it writes: data/final/background.rds, one row per child.
+# What it writes: data/intermediate/background.rds, one row per child.
 #
 # To add a variable for every survey, add one row to the sheet. If a
 # survey uses another name, write it in "exceptions", for example
@@ -240,5 +240,5 @@ if (nrow(label_check)) {
   }
 }
 
-saveRDS(background, file.path(final_dir, "intermediate/background.rds"))
+saveRDS(background, file.path(intermediate_dir, "background.rds"))
 message("Background: ", nrow(background), " children from ", length(available), " surveys")

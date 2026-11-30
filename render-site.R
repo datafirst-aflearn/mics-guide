@@ -11,6 +11,7 @@ for (d in c("mics-guide_cache", "_bookdown_files")) {
 }
 
 bookdown::render_book("index.Rmd")
+source("make-course-zip.R")   # the course folder participants download
 source("R/publish-nav.R", local = TRUE)
 
 message("Done. Open docs/index.html to view the navigation home page.")

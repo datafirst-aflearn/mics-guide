@@ -18,3 +18,19 @@ stata*.do
 data/*.sav
 data/*.zip
 data/MICS_Datasets/
+
+# Survey data never goes on GitHub. Participants download the MICS files
+# themselves (see aflearn-mics/README.md); everything the scripts make
+# from them stays on their own computer.
+aflearn-mics/data/
+aflearn-mics/**/outputs/
+*.sav
+*.dta
+*.rds
+MICS_Datasets*.zip
+
+# Excel lock files
+~$*
+
+# The workflow's RStudio project is part of the repo
+!aflearn-mics/aflearn-mics.Rproj
