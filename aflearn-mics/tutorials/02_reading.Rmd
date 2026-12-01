@@ -15,7 +15,9 @@ editor_options:
 ```{r setup, include = FALSE}
 # Run every chunk from the course folder (where aflearn-mics.Rproj is).
 knitr::opts_knit$set(root.dir = here::here())
-knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+# paged.print = FALSE: tables print as plain text below the chunk, which keeps
+# RStudio's Visual editor in place while you run chunks.
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 ```
 
 ## How this tutorial works
