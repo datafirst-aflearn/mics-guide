@@ -12,6 +12,10 @@ Everything made from them stays on your computer.
 
 ## Getting started
 
+You need R and **RStudio 2026.11 or newer** (<https://posit.co/download/rstudio-desktop/>).
+In older versions, the Visual editor jumps to the top of the file and can skip chunks when
+you run the tutorials.
+
 1. **Download the course folder** from the course site
    (<https://datafirst-aflearn.github.io/mics-guide/aflearn-mics.zip>) and unzip it to a
    short path, for example `C:/aflearn-mics/`. Long paths can break unzipping on Windows.

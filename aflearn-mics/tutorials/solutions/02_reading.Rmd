@@ -27,7 +27,7 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 | 3. How many words children read | 3.1 |
 | 4. The reading components by group | 4.1 and 4.2 |
 
-You can use the Visual or the Source editor (the buttons at the top left of this file). Results appear below each chunk. If a chunk does not run, click Source, run it there, and switch back.
+You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
 As this morning: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/02_reading.Rmd`.
 
