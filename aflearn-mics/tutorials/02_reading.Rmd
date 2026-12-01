@@ -7,7 +7,7 @@ output:
     toc_float: true
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
 editor_options:
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 ```{r setup, include = FALSE}
@@ -25,7 +25,7 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 | 3. How many words children read | 3.1 |
 | 4. The reading components by group | 4.1 and 4.2 |
 
-Open this file in the **Source** editor (the Source button at the top left), not Visual. Results appear in the Console and charts in the Plots pane.
+Use the **Source** editor (the Source button at the top left of this file), not Visual: in Visual mode RStudio sometimes skips chunks. Results appear below each chunk.
 
 As this morning: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/02_reading.Rmd`.
 
