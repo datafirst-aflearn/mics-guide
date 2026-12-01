@@ -8,6 +8,8 @@ output:
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
 editor_options:
   chunk_output_type: inline
+  markdown:
+    wrap: none
 ---
 
 ```{r setup, include = FALSE}
@@ -25,7 +27,7 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 | 3. By age, grade and wealth | 3.1 and 3.2 |
 | 4. The four tasks | 4.1 and 4.2 |
 
-Use the **Source** editor (the Source button at the top left of this file), not Visual: in Visual mode RStudio sometimes skips chunks. Results appear below each chunk.
+You can use the Visual or the Source editor (the buttons at the top left of this file). Results appear below each chunk. If a chunk does not run, click Source, run it there, and switch back.
 
 Run the chunks one at a time, in order: the green arrow at the top right of a chunk, or Ctrl+Shift+Enter.
 

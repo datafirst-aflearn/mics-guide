@@ -8,6 +8,8 @@ output:
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
 editor_options:
   chunk_output_type: inline
+  markdown:
+    wrap: none
 ---
 
 ```{r setup, include = FALSE}
@@ -26,7 +28,7 @@ You build a comparison chart, then check it against the four considerations from
 | 2. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
 | 3. The caveats on the chart | 3.1 |
 
-Use the **Source** editor (the Source button at the top left of this file), not Visual: in Visual mode RStudio sometimes skips chunks. Results appear below each chunk.
+You can use the Visual or the Source editor (the buttons at the top left of this file). Results appear below each chunk. If a chunk does not run, click Source, run it there, and switch back.
 
 As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`.
 
