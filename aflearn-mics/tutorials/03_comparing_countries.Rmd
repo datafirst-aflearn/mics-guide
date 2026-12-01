@@ -6,6 +6,8 @@ output:
     toc: true
     toc_float: true
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: console
 ---
 
 ```{r setup, include = FALSE}
@@ -23,6 +25,8 @@ You build a comparison chart, then check it against the four considerations from
 | 1. Reading and numeracy side by side | 1.1 and 1.2 |
 | 2. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
 | 3. The caveats on the chart | 3.1 |
+
+Open this file in the **Source** editor (the Source button at the top left), not Visual. Results appear in the Console and charts in the Plots pane.
 
 As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`.
 

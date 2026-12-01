@@ -6,6 +6,8 @@ output:
     toc: true
     toc_float: true
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: console
 ---
 
 ```{r setup, include = FALSE}
@@ -24,6 +26,8 @@ You add a variable that is not in the analysis file: whether the child has a **f
 | 2. Recode and merge | 2.1 to 2.3 |
 | 3. Reading and numeracy by functional difficulty | 3.1 |
 | 4. The same steps for child labour | 4.1 |
+
+Open this file in the **Source** editor (the Source button at the top left), not Visual. Results appear in the Console and charts in the Plots pane.
 
 As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/04_adding_mics_variables.Rmd`.
 

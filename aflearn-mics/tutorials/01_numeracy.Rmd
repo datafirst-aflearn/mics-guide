@@ -6,6 +6,8 @@ output:
     toc: true
     toc_float: true
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: console
 ---
 
 ```{r setup, include = FALSE}
@@ -22,6 +24,8 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 | 2. The numeracy score | 2.1 to 2.3 |
 | 3. By age, grade and wealth | 3.1 and 3.2 |
 | 4. The four tasks | 4.1 and 4.2 |
+
+Open this file in the **Source** editor (the Source button at the top left), not Visual. Results appear in the Console and charts in the Plots pane.
 
 Run the chunks one at a time, in order: the green arrow at the top right of a chunk, or Ctrl+Shift+Enter.
 
