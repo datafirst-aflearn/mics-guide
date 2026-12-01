@@ -10,7 +10,7 @@ and saves its tables and figures in `tutorials/outputs/`.
 | Day 2, afternoon | `02_reading.Rmd` | 1. Compute and validate reading · 2. By age, grade and wealth · 3. How many words children read · 4. The reading components by group |
 | Day 3, morning | `03_comparing_countries.Rmd` | 1. Reading and numeracy side by side · 2. Check each comparison: timing, grade and age, language (reading), completion · 3. The caveats on the chart |
 | Day 4, morning | `04_adding_mics_variables.Rmd` | 1. Find the variable · 2. Recode and merge · 3. Reading and numeracy by the new variable |
-| Days 3 to 5 | `../project/own_project.R` | The steps from your own question to the chart you present, and the checks before you present |
+| Days 3 to 5 | `../project/own_project.R` | Your own analysis, and the checks before you present |
 
 ## How to work
 

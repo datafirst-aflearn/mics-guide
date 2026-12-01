@@ -47,7 +47,7 @@ aflearn-mics/
 │   ├── solutions/              the same tutorials, filled in
 │   └── outputs/                their tables, figures and knitted reports
 ├── project/                    your own project
-│   ├── own_project.R           the steps from your question to your presentation
+│   ├── own_project.R           a start for your own analysis
 │   └── outputs/                its tables and figures
 └── data/                       on your computer only
     ├── raw/                    your download; the scripts never change it
