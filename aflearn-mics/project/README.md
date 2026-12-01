@@ -2,8 +2,11 @@
 
 Your own analysis goes here (Days 3 to 5).
 
-- Your scripts read the analysis file in `data/final/` and write only to `project/outputs/`.
-- To add a MICS variable, add a row to the `variables` sheet of `crosswalk/crosswalk.xlsx`
-  and run `run_all.R` again, rather than editing the analysis file.
-- Before you present: restart R, run `run_all.R`, then your own scripts, and check they
-  run from start to end.
+- Start from `own_project.R`: it takes you in steps from your question (Day 3) to the
+  chart you present, and lists the checks to run before you present (Day 5).
+- Your files read the analysis file in `data/final/` and write only to `project/outputs/`.
+- To add a MICS variable, follow Tutorial 4: merge it in your own file, or add a row to
+  the `variables` sheet of `crosswalk/crosswalk.xlsx` and run `run_all.R` again, rather
+  than editing the analysis file.
+- Before you present: restart R, click Source on `own_project.R`, and check it runs from
+  start to end.

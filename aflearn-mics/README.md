@@ -43,9 +43,11 @@ aflearn-mics/
 │   ├── 03_prepare_fls.R        the reading stories and numeracy answers in one shape
 │   ├── 04_compute_fls.R        foundational reading and numeracy
 │   └── 05_reading_status.R     the reading status cascade
-├── tutorials/                  the guided tutorials
-│   └── outputs/                their tables and figures
+├── tutorials/                  the guided tutorials (Days 2 to 4), one .Rmd each
+│   ├── solutions/              the same tutorials, filled in
+│   └── outputs/                their tables, figures and knitted reports
 ├── project/                    your own project
+│   ├── own_project.R           the steps from your question to your presentation
 │   └── outputs/                its tables and figures
 └── data/                       on your computer only
     ├── raw/                    your download; the scripts never change it
