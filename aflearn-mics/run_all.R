@@ -1,7 +1,8 @@
 #-------------------------------------------------------------------
 # run_all.R
-# Runs everything, from the download to a first table and chart.
-# Open mics_fls.Rproj first, then click "Source" on this file.
+# Runs the whole workflow, from the download to the analysis file
+# data/final/afr-mics-harmonised-fls-v1 (.rds for R, .dta for Stata).
+# Open aflearn-mics.Rproj first, then click "Source" on this file.
 #
 # You can also open the scripts one by one and run them in order,
 # which is the best way to see what each step does.

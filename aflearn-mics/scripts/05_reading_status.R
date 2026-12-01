@@ -1,11 +1,15 @@
-# Our reading status cascade 
-# AFLEARN
+#-------------------------------------------------------------------
+# 05_reading_status.R
+# Adds the reading status cascade: for every child, the furthest step
+# of the reading test they reached (status, 0-15).
+#
+# What it reads and writes: data/final/afr-mics-harmonised-fls-v1.rds
+# (and the .dta copy), adding the status variables.
+#-------------------------------------------------------------------
 
-library(dplyr)
-library(purrr)
-library(haven)
+source("scripts/00_setup.R")
 
-fls = read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+fls = readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
 
 # Number of items answered correctly (== 1); missing if the first item is missing.
 count_correct = function(...) {
@@ -78,7 +82,8 @@ status_labels = c(
   "Passed practice but missing passage" = 8, "Read zero words correctly" = 9,
   "Accuracy less than 90%" = 10, "Accuracy 90%+" = 11,
   "All 3 literal questions correct" = 12, "All 5 questions correct" = 13,
-  "FLS not completed" = 14
+  "FLS not completed" = 14,
+  "Consented, no reading result and no language mismatch (check)" = 15
 )
 
 fls = fls |>
@@ -96,14 +101,21 @@ fls = fls |>
       !is.na(fl_child_result) & fl_child_result != 1 & (is.na(status) | status > 3),
       14L, status, missing = status
     ),
-    status = coalesce(status, 4L),
+    # Language mismatch only when 04_compute_fls.R found one; every other
+    # child left over gets 15, so they are not counted as a mismatch.
+    status = case_when(
+      !is.na(status)       ~ status,
+      lang_mismatch %in% 1 ~ 4L,
+      TRUE                 ~ 15L
+    ),
     status = labelled(as.double(status), labels = status_labels)
   ) |>
-  select(-story1_result, -story2_result, best_story_result, -practice1_result,
-         -practice2_result,-best_practice_result, -best_reading_result)
+  # best_story_result is kept (agreed 25 Nov: keep the best reading).
+  select(-story1_result, -story2_result, -practice1_result,
+         -practice2_result, -best_practice_result, -best_reading_result)
 
-count(fls, status = as_factor(status))
-print("Writing the new afr-mics-harmonised-fls-v1")
+print(count(fls, status = as_factor(status)))
 
-saveRDS(fls, "afr-mics-harmonised-fls-v1.rds")
-write_dta(fls, "afr-mics-harmonised-fls-v1.dta")
+saveRDS(fls, file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
+write_dta(fls, file.path(final_dir, "afr-mics-harmonised-fls-v1.dta"))
+message("Added the reading status to data/final/afr-mics-harmonised-fls-v1.rds and .dta")

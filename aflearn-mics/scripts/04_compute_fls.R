@@ -23,15 +23,15 @@
 #
 # The indicators are 0 or 100, so their weighted mean is a percentage.
 #
-# What it writes: data/final/mics_fls.rds (R) and mics_fls.dta (Stata).
+# What it writes: data/final/afr-mics-harmonised-fls-v1.rds (R) and .dta (Stata).
 #-------------------------------------------------------------------
 
 source("scripts/00_setup.R")
 
 # Trim names so a trailing space in a crosswalk cell cannot rename a column.
-background <- readRDS(file.path(final_dir, "intermediate/background.rds")) %>% rename_with(str_trim)
+background <- readRDS(file.path(intermediate_dir, "background.rds")) %>% rename_with(str_trim)
 fls <- background %>%
-  left_join(readRDS(file.path(final_dir, "intermediate/fls.rds")), by = c("survey", "HH1", "HH2", "LN"))
+  left_join(readRDS(file.path(intermediate_dir, "fls.rds")), by = c("survey", "HH1", "HH2", "LN"))
 
 # ── Creating the language mismatch indicator ──────────────────────
 # The questionnaire offers a story in the language of instruction if the
@@ -191,5 +191,6 @@ if (length(missing_label)) message("No variable label: ", paste(missing_label, c
 
 # ── Save the analysis file ──────────────────────────────────────────
 
+saveRDS(fls, file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
 write_dta(fls, file.path(final_dir, "afr-mics-harmonised-fls-v1.dta"))
-message("Wrote ", nrow(fls), " children to data/final/afr-mics-harmonised-fls-v1.dta")
+message("Wrote ", nrow(fls), " children to data/final/afr-mics-harmonised-fls-v1.rds and .dta")

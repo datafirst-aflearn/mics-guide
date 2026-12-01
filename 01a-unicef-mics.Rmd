@@ -9,9 +9,9 @@ UNICEF releases MICS microdata as SPSS (`.sav`) files. The files already carry v
 3.  Filter to the surveys you want: round **MICS6**, then region or countries, data type **MICS**, and status **Completed**.
 4.  Click **Download MICS datasets**. UNICEF packs every matching survey into one bulk zip, usually named `MICS_Datasets.zip`.
 
-Create a project folder in your local computer, for example `MICS project`, and save `MICS_Datasets.zip` in it.
+Check the list against the `surveys` sheet of the workflow's crosswalk (19 surveys) before you download. UNICEF shares the microdata with registered users, so every participant downloads the files with their own account: the survey data is never put on GitHub.
 
-### Unpack with AFLEARN's scripts
+### Unpack and harmonise with AFLEARN's scripts
 
 The `MICS_Datasets.zip` bulk zip nests each country survey in further archives and wrapper folders, as shown in the illustration below. Unpacking a large number of country surveys by hand wastes time and invites path errors.
 
@@ -25,40 +25,38 @@ MICS_Datasets.zip
             └── ...
 ```
 
-To avoid this, firstly download from [AFLEARN's repository](https://github.com/datafirst-aflearn/mics-guide/raw/main/Script.zip) `Script.zip` and unzip it into the same project folder, i.e., `MICS project`, so `Script/` sits beside `MICS_Datasets.zip`. See blow:
+AFLEARN's course folder, `aflearn-mics`, does this for you, and then builds the harmonised file. It is also the folder you work in for the rest of the course: the tutorials and your own project are in it.
+
+1.  [Download the course folder](https://datafirst-aflearn.github.io/mics-guide/aflearn-mics.zip) and unzip it to a short path, for example `C:/aflearn-mics/`. Long paths can break unzipping on Windows.
+2.  Put `MICS_Datasets.zip`, as it is, in `aflearn-mics/data/raw/`.
+3.  Open `aflearn-mics.Rproj` in RStudio, open `run_all.R` and click **Source**.
+
+Opening the `.Rproj` file starts RStudio in the `aflearn-mics` folder, so the scripts find their files and you never need `setwd()`. After the run, each survey has its own short folder, and the analysis file is in `data/final/`:
 
 ``` text
-MICS project/
-├── MICS_Datasets.zip
-└── Script/
+aflearn-mics/
+├── aflearn-mics.Rproj
+├── run_all.R
+├── crosswalk/crosswalk.xlsx
+├── scripts/                      the workflow
+├── tutorials/                    the guided tutorials, with their outputs/
+├── project/                      your own project, with its outputs/
+└── data/                         on your computer only
+    ├── raw/
+    │   ├── MICS_Datasets.zip
+    │   └── unicef/
+    │       ├── BEN_2021/
+    │       │   ├── fs.sav
+    │       │   ├── hh.sav
+    │       │   └── hl.sav
+    │       └── ...
+    ├── intermediate/             prepared files
+    └── final/
+        ├── afr-mics-harmonised-fls-v1.rds
+        └── afr-mics-harmonised-fls-v1.dta
 ```
 
-Next, open R, set the `MICS project` folder as the working directory and source `run-it.R` as shown below:
-
-```{r eval=FALSE}
-setwd("C:/path/to/MICS project")
-source("Script/run-it.R")
-```
-
-You have to ascertain that the working directory must be the folder that holds `Script/`. After a successful run, you will notice that there is now a `Data/` folder with a `UNICEF/` folder inside that carries all the unpacked and tidy country surveys you would have downloaded. Each survey then has a predictable path such as `Data/UNICEF/BEN_2021_MICS6_v01_M/fs.sav`.
-
-``` text
-MICS project/
-├── MICS_Datasets.zip
-├── Script/
-└── Data/
-    ├── UNICEF/
-    │   ├── BEN_2021_MICS6_v01_M/
-    │   │   ├── fs.sav
-    │   │   ├── hh.sav
-    │   │   ├── hl.sav
-    │   │   └── ...
-    │   └── ...
-    └── AFLEARN Harmonised Data/
-       
-```
-
-You will also notice a folder called `AFLEARN Harmonised Data/`. This folder carried the AFLEARN harmonised microdata file, which will be explained in depth in Chapter 3 on Harmonising MICS6 microdata.
+You do not need every survey: the scripts work with whatever is in the download and say which surveys they skipped. The [course folder's README](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/README.md) explains each step.
 
 ::: alternativebox-header
 **Keep the original download**
