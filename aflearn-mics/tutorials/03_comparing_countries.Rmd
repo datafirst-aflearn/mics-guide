@@ -16,8 +16,7 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 
 ## How this tutorial works
 
-You build a comparison chart, then check it against the four considerations from this
-morning's presentation, in the same order.
+You build a comparison chart, then check it against the four considerations from this morning's presentation, in the same order.
 
 | Part | Exercises |
 |---|---|
@@ -25,9 +24,7 @@ morning's presentation, in the same order.
 | 2. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
 | 3. The caveats on the chart | 3.1 |
 
-As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check**
-your result, **Discuss** and write your answer under *Your answer*. The answers are in
-`tutorials/solutions/03_comparing_countries.Rmd`.
+As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`.
 
 ## Part 1. Reading and numeracy side by side
 
@@ -101,8 +98,7 @@ chart <- ggplot(both, aes(x = percent, y = survey_name, colour = skill)) +
 chart
 ```
 
-**Discuss:** which countries can you tell apart, given the intervals? Write down two or
-three pairs.
+**Discuss:** which countries can you tell apart, given the intervals? Write down two or three pairs.
 
 > *Your answer:*
 
@@ -110,10 +106,7 @@ three pairs.
 
 ### Exercise 2.1 Timing in the school year
 
-A child tested at the end of the school year has had almost a year more teaching than a
-child tested at its start. The chunk takes the interview month of each child from
-`fs.sav` (FS7M). **Fill in** the month the school year starts in each of your countries
-(9 = September), from the survey report or the UIS data browser.
+A child tested at the end of the school year has had almost a year more teaching than a child tested at its start. The chunk takes the interview month of each child from `fs.sav` (FS7M). **Fill in** the month the school year starts in each of your countries (9 = September), from the survey report or the UIS data browser.
 
 ```{r ex-2-1}
 school_year_start <- tribble(
@@ -163,9 +156,7 @@ my_fls %>%
 
 ### Exercise 2.2 Grade and age
 
-The assessment is given at home, by age, so children out of school are part of the
-results. For each age, the share of children in each grade. **Fill in** the chart: `age`
-along the bottom, `percent` up the side, filled by `grade`.
+The assessment is given at home, by age, so children out of school are part of the results. For each age, the share of children in each grade. **Fill in** the chart: `age` along the bottom, `percent` up the side, filled by `grade`.
 
 ```{r ex-2-2, fig.height = 6}
 grade_by_age <- my_fls %>%
@@ -197,16 +188,13 @@ ggplot(grade_by_age, aes(x = ____, y = ____, fill = ____)) +
         panel.grid = element_blank())
 ```
 
-**Discuss:** at age 9, where are most children in each country? If one country has more
-9-year-olds out of school or in Primary 1-2, what does that do to its headline?
+**Discuss:** at age 9, where are most children in each country? If one country has more 9-year-olds out of school or in Primary 1-2, what does that do to its headline?
 
 > *Your answer:*
 
 ### Exercise 2.3 Language (reading only)
 
-A child only gets a story if there is one in their language, and children without a story
-count as 0 in reading. Numeracy is not affected. **Fill in** the share with no story in
-their language: `lang_mismatch %in% 1`.
+A child only gets a story if there is one in their language, and children without a story count as 0 in reading. Numeracy is not affected. **Fill in** the share with no story in their language: `lang_mismatch %in% 1`.
 
 ```{r ex-2-3}
 my_fls %>%
@@ -221,8 +209,7 @@ my_fls %>%
 
 ### Exercise 2.4 Completion
 
-Of the children aged 7-14 in the FS sample, what share completed the module (FL28 = 1)?
-**Fill in** the condition: `fl_child_result %in% 1`.
+Of the children aged 7-14 in the FS sample, what share completed the module (FL28 = 1)? **Fill in** the condition: `fl_child_result %in% 1`.
 
 ```{r ex-2-4}
 my_fls %>%
@@ -239,8 +226,7 @@ my_fls %>%
 
 ### Exercise 3.1 Which differences hold up?
 
-A reader sees the chart, not your tables. **Fill in** the caveats that matter for your
-countries, from Exercises 2.1 to 2.4.
+A reader sees the chart, not your tables. **Fill in** the caveats that matter for your countries, from Exercises 2.1 to 2.4.
 
 ```{r ex-3-1}
 chart_final <- chart +
@@ -253,16 +239,11 @@ ggsave(file.path(tutorial_output_dir, "countries_side_by_side.png"), chart_final
        width = 9, height = 5, bg = "white")
 ```
 
-**Discuss:** take the pairs you wrote down in Exercise 1.2. Which differences still hold
-up after the four checks?
+**Discuss:** take the pairs you wrote down in Exercise 1.2. Which differences still hold up after the four checks?
 
 > *Your answer:*
 
 ## Extra: if you finish early
 
-- **E.1** The same age: run Exercise 1.2 for 10-year-olds only (`filter(in_fls, age == 10)`).
-  Does the order of the countries change?
-- **E.2** The indicator or the score: compute the average numeracy score of each country,
-  as in Tutorial 1, Exercise 2.1 (leave out Sierra Leone 2017, whose test is shorter).
-  Does the order of the countries change? UNICEF's example is Chad 2019 and Togo 2017:
-  about the same share, different scores.
+- **E.1** The same age: run Exercise 1.2 for 10-year-olds only (`filter(in_fls, age == 10)`). Does the order of the countries change?
+- **E.2** The indicator or the score: compute the average numeracy score of each country, as in Tutorial 1, Exercise 2.1 (leave out Sierra Leone 2017, whose test is shorter). Does the order of the countries change? UNICEF's example is Chad 2019 and Togo 2017: about the same share, different scores.
