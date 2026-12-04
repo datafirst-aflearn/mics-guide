@@ -29,16 +29,19 @@ You build a comparison chart, then check it against the four considerations from
 | 1. Reading and numeracy side by side | 1.1 and 1.2 |
 | 2. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
 | 3. The caveats on the chart | 3.1 |
+| 4. From notebook to script | 4.1 and 4.2, at the start of your own project |
 
 You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
-As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`.
+As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`. Chunks marked **Keep** hold the basics for your own project.
 
 ## Part 1. Reading and numeracy side by side
 
 ### Exercise 1.1 Choose your countries
 
 **Fill in** your own survey and four others, for example your neighbours.
+
+**Keep:** one of the basics for your own project. Part 4 moves it into your script.
 
 ```{r ex-1-1}
 source("scripts/00_setup.R")
@@ -65,6 +68,8 @@ my_fls <- fls %>%
 ### Exercise 1.2 The comparison chart
 
 **Fill in** the variable that gives one row per survey: `survey_name`.
+
+**Keep:** the table and chart work for any countries, and for any groups if you change `survey_name`.
 
 ```{r ex-1-2}
 design <- my_fls %>%
@@ -250,6 +255,34 @@ ggsave(file.path(tutorial_output_dir, "countries_side_by_side.png"), chart_final
 **Discuss:** take the pairs you wrote down in Exercise 1.2. Which differences still hold up after the four checks?
 
 > *Your answer:*
+
+## Part 4. From notebook to script
+
+Do this at the start of your own project time. Your project is a script, `project/own_project.R`: the same R code, without the text around it. Running it works almost as here.
+
+| In this notebook | In a script |
+|---|---|
+| A chunk | A section: a comment line that ends in `----`, such as `# My analysis ----` |
+| Run a chunk: the green arrow, or Ctrl+Shift+Enter | Run a section: Ctrl+Alt+T. Run one line or a selection: Ctrl+Enter |
+| Results below the chunk | Tables in the Console, charts in the Plots pane |
+| The list of exercises (top right) | The list of sections (the outline button, top right) |
+
+### Exercise 4.1 Move the basics into your script
+
+1. Open `project/own_project.R`. It already loads the data.
+2. Copy the basics into the section `# The basics ----`. They are the chunks with a bold **Keep:** line above them, in this tutorial Exercises 1.1 and 1.2:
+    - From Exercise 1.1, the lines from `MY_COUNTRIES <-` to the end of the chunk. The lines above it load the data, which `own_project.R` already does.
+    - From Exercise 1.2, the whole chunk.
+3. Run the sections one at a time with Ctrl+Alt+T, and look at the results in the Console and the Plots pane.
+4. **Check:** restart R (Session > Restart R), then click **Source**. The script runs to the end with no errors.
+
+### Exercise 4.2 A section of your own
+
+Now write one section yourself, without copying a whole chunk. Add a section `# By sex ----` with reading and numeracy for your countries, by sex.
+
+- Hint: start from the `headline` table of Exercise 1.2 and add the child's sex to `group_by()`: `group_by(survey_name, sex = as_factor(sex))`. A table is enough.
+
+From here the script is yours.
 
 ## Extra: if you finish early
 

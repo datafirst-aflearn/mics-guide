@@ -33,7 +33,7 @@ You add a variable that is not in the analysis file: whether the child has a **f
 
 You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
-As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/04_adding_mics_variables.Rmd`.
+As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/04_adding_mics_variables.Rmd`. Chunks marked **Keep** hold code you may reuse in your own project.
 
 ## Part 1. Find the variable
 
@@ -113,6 +113,8 @@ my_fls %>% filter(in_fls) %>% count(difficulty)
 ### Exercise 3.1 Disaggregate and chart
 
 The children and the weight stay those of the FLS: `in_fls` and `fsweight`. A file you merge in may have its own weight (`hhweight` in `hh.sav`): do not use it for FLS results. **Fill in** the group: `difficulty`.
+
+**Keep:** this table and `chart_by()` work for any group you add. You can copy them into your own project.
 
 ```{r ex-3-1}
 design <- my_fls %>%
