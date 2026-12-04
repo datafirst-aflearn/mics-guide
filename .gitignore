@@ -24,6 +24,9 @@ data/MICS_Datasets/
 # from them stays on their own computer.
 aflearn-mics/data/
 aflearn-mics/**/outputs/
+# Knitted tutorials and projects show results from the data.
+aflearn-mics/**/*.html
+aflearn-mics/**/*_files/
 *.sav
 *.dta
 *.rds
@@ -34,3 +37,6 @@ MICS_Datasets*.zip
 
 # The workflow's RStudio project is part of the repo
 !aflearn-mics/aflearn-mics.Rproj
+
+# Plots R writes when a script runs outside RStudio
+Rplots.pdf

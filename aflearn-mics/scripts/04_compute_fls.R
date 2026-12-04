@@ -21,7 +21,8 @@
 # was never given a story counts as 0, as in the official indicator
 # (SDG 4.1.1a). Everyone else gets NA.
 #
-# The indicators are 0 or 100, so their weighted mean is a percentage.
+# The indicators are 1 (yes) or 0 (no), so their weighted mean is a share:
+# multiply it by 100 for a percentage (agreed 25 Nov 2026).
 #
 # What it writes: data/final/afr-mics-harmonised-fls-v1.rds (R) and .dta (Stata).
 #-------------------------------------------------------------------
@@ -103,7 +104,7 @@ fls <- fls %>%
     # ── Foundational Reading Skills ───────────────────────────────────
     # 1) Correctly read at least 90% of the words of a story
     read_correct_90 = case_when(
-      story1_words_correct >= 0.9 * story1_length | story2_words_correct >= 0.9 * story2_length ~ 100,
+      story1_words_correct >= 0.9 * story1_length | story2_words_correct >= 0.9 * story2_length ~ 1,
       TRUE ~ 0
     ),
 
@@ -111,7 +112,7 @@ fls <- fls %>%
     #    correctly (the answer is written in the story)
     read_literal_correct = case_when(
       (story1_words_correct >= 0.9 * story1_length & story1_lit1 == 1 & story1_lit2 == 1 & story1_lit3 == 1) |
-      (story2_words_correct >= 0.9 * story2_length & story2_lit1 == 1 & story2_lit2 == 1 & story2_lit3 == 1) ~ 100,
+      (story2_words_correct >= 0.9 * story2_length & story2_lit1 == 1 & story2_lit2 == 1 & story2_lit3 == 1) ~ 1,
       TRUE ~ 0
     ),
 
@@ -119,7 +120,7 @@ fls <- fls %>%
     #    correctly (the answer has to be worked out)
     read_inferential_correct = case_when(
       (story1_words_correct >= 0.9 * story1_length & story1_inf1 == 1 & story1_inf2 == 1) |
-      (story2_words_correct >= 0.9 * story2_length & story2_inf1 == 1 & story2_inf2 == 1) ~ 100,
+      (story2_words_correct >= 0.9 * story2_length & story2_inf1 == 1 & story2_inf2 == 1) ~ 1,
       TRUE ~ 0
     ),
 
@@ -128,7 +129,7 @@ fls <- fls %>%
       (story1_words_correct >= 0.9 * story1_length &
          story1_lit1 == 1 & story1_lit2 == 1 & story1_lit3 == 1 & story1_inf1 == 1 & story1_inf2 == 1) |
       (story2_words_correct >= 0.9 * story2_length &
-         story2_lit1 == 1 & story2_lit2 == 1 & story2_lit3 == 1 & story2_inf1 == 1 & story2_inf2 == 1) ~ 100,
+         story2_lit1 == 1 & story2_lit2 == 1 & story2_lit3 == 1 & story2_inf1 == 1 & story2_inf2 == 1) ~ 1,
       TRUE ~ 0
     )
   )
@@ -137,19 +138,19 @@ fls <- fls %>%
   mutate(
     # 1) Read all 6 numbers correctly
     number_id_correct = case_when(
-      number_id_a == 1 & number_id_b == 1 & number_id_c == 1 & number_id_d == 1 & number_id_e == 1 & number_id_f == 1 ~ 100,
+      number_id_a == 1 & number_id_b == 1 & number_id_c == 1 & number_id_d == 1 & number_id_e == 1 & number_id_f == 1 ~ 1,
       TRUE ~ 0
     ),
 
     # 2) Correctly answer all 5 number discrimination questions
     number_disc_correct = case_when(
-      number_disc_a == 1 & number_disc_b == 1 & number_disc_c == 1 & number_disc_d == 1 & number_disc_e == 1 ~ 100,
+      number_disc_a == 1 & number_disc_b == 1 & number_disc_c == 1 & number_disc_d == 1 & number_disc_e == 1 ~ 1,
       TRUE ~ 0
     ),
 
     # 3) Correctly answer all 5 addition questions
     number_add_correct = case_when(
-      number_add_a == 1 & number_add_b == 1 & number_add_c == 1 & number_add_d == 1 & number_add_e == 1 ~ 100,
+      number_add_a == 1 & number_add_b == 1 & number_add_c == 1 & number_add_d == 1 & number_add_e == 1 ~ 1,
       TRUE ~ 0
     ),
 
@@ -157,14 +158,14 @@ fls <- fls %>%
     #    Sierra Leone 2017 scores the first 3 only, as in its report
     #    (pattern_items_scored on the surveys sheet).
     number_patt_correct = case_when(
-      survey == "SLE_2017" & number_pattern_a == 1 & number_pattern_b == 1 & number_pattern_c == 1 ~ 100,
-      number_pattern_a == 1 & number_pattern_b == 1 & number_pattern_c == 1 & number_pattern_d == 1 & number_pattern_e == 1 ~ 100,
+      survey == "SLE_2017" & number_pattern_a == 1 & number_pattern_b == 1 & number_pattern_c == 1 ~ 1,
+      number_pattern_a == 1 & number_pattern_b == 1 & number_pattern_c == 1 & number_pattern_d == 1 & number_pattern_e == 1 ~ 1,
       TRUE ~ 0
     ),
 
     # 5) Foundational numeracy skills: all four
     numeracy_skill = case_when(
-      number_id_correct == 100 & number_disc_correct == 100 & number_add_correct == 100 & number_patt_correct == 100 ~ 100,
+      number_id_correct == 1 & number_disc_correct == 1 & number_add_correct == 1 & number_patt_correct == 1 ~ 1,
       TRUE ~ 0
     )
   )

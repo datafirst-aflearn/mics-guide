@@ -1,0 +1,322 @@
+---
+title: "Tutorial 1: Foundational numeracy in your country (SOLUTIONS)"
+subtitle: "Day 2, morning"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: inline
+  markdown:
+    wrap: none
+---
+
+```{r setup, include = FALSE}
+# Run every chunk from the course folder (where aflearn-mics.Rproj is).
+knitr::opts_knit$set(root.dir = here::here())
+# paged.print = FALSE: tables print as plain text below the chunk, which keeps
+# RStudio's Visual editor in place while you run chunks.
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
+```
+
+## How this tutorial works
+
+| Part | Exercises |
+|---|---|
+| 1. Compute and validate numeracy | 1.1 to 1.4 |
+| 2. The numeracy score | 2.1 to 2.3 |
+| 3. By age, grade and wealth | 3.1 and 3.2 |
+| 4. The four tasks | 4.1 and 4.2 |
+
+You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
+
+Run the chunks one at a time, in order: the green arrow at the top right of a chunk, or Ctrl+Shift+Enter.
+
+- **Fill in**: replace each `____`, then run the chunk.
+- **Check**: compare your result with the one given.
+- **Discuss**: talk it over with your neighbour, then write your answer under *Your answer*.
+
+The answers are in `tutorials/solutions/01_numeracy.Rmd`. Parts 2 and 4 follow UNICEF's [Unpacking foundational numeracy](https://unicef-dapm.shinyapps.io/FLS-Unpacking-Numeracy/): open your country's page there to compare.
+
+## Part 1. Compute and validate numeracy
+
+### Exercise 1.1 Load the data and choose your country
+
+**Fill in** your survey, for example `"GHA_2017"`. Keep it for this afternoon too.
+
+```{r ex-1-1}
+source("scripts/00_setup.R")
+library(srvyr)
+options(survey.lonely.psu = "adjust")
+
+fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
+count(fls, survey)
+
+MY_SURVEY <- "GHA_2017"
+my_fls <- fls %>% filter(survey == MY_SURVEY)
+```
+
+### Exercise 1.2 Who is counted
+
+Numeracy counts children aged 7-14 whose module was completed (FL28 = 1, in `fl_child_result`). In Ghana, Gambia and Lesotho, children whose practice answer was typed into the pattern questions are left out (`fl27_shift = 1`). **Fill in** the age range.
+
+```{r ex-1-2}
+my_fls %>% filter(age %in% 7:14) %>% count(as_factor(fl_child_result))
+
+my_fls <- my_fls %>%
+  mutate(in_numeracy = age %in% 7:14 & fl_child_result %in% 1 & fl27_shift %in% 0)
+```
+
+**Discuss:** which children aged 7-14 are left out, and why?
+
+> *Your answer:*
+
+### Exercise 1.3 Compute the indicator and check it
+
+A child has foundational numeracy skills when every question of the four tasks is correct (code 1). `if_all()` asks: is this true for every one of these columns? Sierra Leone 2017 scores only the first three pattern questions. **Fill in** the columns of the addition task: `number_add_a` to `number_add_e`.
+
+```{r ex-1-3}
+my_fls <- my_fls %>%
+  mutate(
+    task_id   = if_all(number_id_a:number_id_f, ~ .x %in% 1),
+    task_disc = if_all(number_disc_a:number_disc_e, ~ .x %in% 1),
+    task_add  = if_all(number_add_a:number_add_e, ~ .x %in% 1),
+    task_patt = if (MY_SURVEY == "SLE_2017") if_all(number_pattern_a:number_pattern_c, ~ .x %in% 1)
+                else if_all(number_pattern_a:number_pattern_e, ~ .x %in% 1),
+    my_numeracy = if_else(in_numeracy, as.numeric(task_id & task_disc & task_add & task_patt), NA)
+  )
+
+my_fls %>% count(my_numeracy, numeracy_skill)
+```
+
+**Check:** your `my_numeracy` must agree with the workflow's `numeracy_skill` for every child: 0 with 0, 1 with 1, NA with NA.
+
+### Exercise 1.4 The share of children, validated against the report
+
+The FS questionnaire has its own weight, `fsweight`. The survey design (clusters `psu`, strata `stratum`) gives the confidence interval. **Fill in** your indicator.
+
+```{r ex-1-4}
+design <- my_fls %>%
+  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+
+design %>%
+  filter(in_numeracy) %>%
+  summarise(numeracy = 100 * survey_mean(my_numeracy, vartype = "ci", proportion = TRUE),
+            children = unweighted(n()))
+
+read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
+  filter(survey == MY_SURVEY)
+```
+
+**Check:** your figure should match `numeracy_published` (Survey Findings Report, Table LN.4.2) to one decimal.
+
+**Discuss:** write the result as one sentence for a report, saying who the children are.
+
+> *Your answer:*
+
+## Part 2. The numeracy score
+
+From here on you use two measures. They answer different questions:
+
+| Measure | What it counts | A child with 18 of 21 correct |
+|---|---|---|
+| **Foundational numeracy** (the indicator, `my_numeracy`) | Did the child get all 21 questions right? Reported as the % of children who did | No: counts as 0 |
+| **Score** (`score`) | How many of the 21 questions the child got right. Reported as the average number correct | 18 |
+
+### Exercise 2.1 The score and its average
+
+The score counts each child's correct answers: 21 questions (19 in Sierra Leone 2017). **Fill in** the weight.
+
+```{r ex-2-1}
+last_question <- if (MY_SURVEY == "SLE_2017") "number_pattern_c" else "number_pattern_e"
+full_score    <- if (MY_SURVEY == "SLE_2017") 19 else 21
+
+my_fls <- my_fls %>%
+  mutate(score = rowSums(across(number_id_a:all_of(last_question)) == 1, na.rm = TRUE))
+
+my_fls %>%
+  filter(in_numeracy) %>%
+  summarise(average_score = weighted.mean(score, fsweight))
+```
+
+### Exercise 2.2 How close are children to a full score?
+
+`count(..., wt = fsweight)` gives the weighted number of children at each score. **Fill in** the percentage: 100 times each score's number divided by the total.
+
+```{r ex-2-2}
+scores <- my_fls %>%
+  filter(in_numeracy) %>%
+  count(score, wt = fsweight) %>%
+  mutate(percent = 100 * n / sum(n))
+
+figure_scores <- ggplot(scores, aes(x = score, y = percent, fill = score == full_score)) +
+  geom_col(width = 0.82) +
+  geom_text(aes(label = if_else(percent >= 1, paste0(round(percent), "%"), "")), vjust = -0.5, size = 2.8,
+            colour = "#1f2937") +
+  scale_fill_manual(values = c("#0077a3", "#2e8540"), guide = "none") +
+  scale_x_continuous(breaks = c(0, 5, 10, 15, full_score)) +
+  labs(title = "How close are children to a full score?",
+       subtitle = paste0(MY_SURVEY, ". Green: all ", full_score, " questions correct"),
+       x = "Questions answered correctly", y = "Share of children (%)", caption = "Source: MICS6, children aged 7-14. Weighted.") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
+        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
+        legend.position = "top", legend.title = element_blank(),
+        panel.grid.major.x = element_blank())
+figure_scores
+ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_numeracy_scores.png")),
+       figure_scores, width = 7, height = 4.5, bg = "white")
+```
+
+**Discuss:** what share of children are one or two questions short of a full score? What would you miss if you only had the green bar?
+
+> *Your answer:*
+
+### Exercise 2.3 The learning gap, and what a 0 means
+
+The learning gap is how far the children who fall short are from a full score: the full score minus their average score. **Fill in** the filter for the children who fall short: `my_numeracy == 0`.
+
+```{r ex-2-3}
+my_fls %>%
+  filter(in_numeracy, my_numeracy == 0) %>%
+  summarise(average_score = weighted.mean(score, fsweight),
+            learning_gap  = full_score - average_score,
+            percent_zero  = 100 * weighted.mean(score == 0, fsweight))
+
+# The children with a score of 0: what did they do at the first question?
+# 1 = correct, 2 = wrong answer, 3 = no attempt.
+my_fls %>%
+  filter(in_numeracy, score == 0) %>%
+  count(first_question = number_id_a, wt = fsweight) %>%
+  mutate(percent = round(100 * n / sum(n), 1))
+```
+
+**Discuss:** can you read a score of 0 as "this child cannot do any of this"? A child is also 0 in the indicator with 20 of 21 correct: how would you explain that to a reader?
+
+> *Your answer:*
+
+## Part 3. By age, grade and wealth
+
+### Exercise 3.1 One table per group
+
+The chunk first makes grade groups from the level and grade the child attends this school year. Then the table, with both measures for each group: `foundational_numeracy` (% with all questions right) and `average_correct` (average number of questions right, of 21). **Fill in** the group and run the chunk three times: with `as_factor(age)`, with `grade` and with `as_factor(wealth_quintile)`. Groups of fewer than 25 children are left out, as MICS does.
+
+```{r ex-3-1}
+my_fls <- my_fls %>%
+  mutate(grade = case_when(
+    attended_current_year_fs %in% 2 | ever_attended %in% 2 ~ "Not in school",
+    level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 1:6 ~ paste("Primary", grade_current_year_fs),
+    level_current_year_fs_h %in% 1:5 ~ "Higher grades",
+    TRUE ~ "Pre-primary or unknown"),
+    grade = factor(grade, levels = c("Not in school", "Pre-primary or unknown",
+                                     paste("Primary", 1:6), "Higher grades")))
+
+design <- my_fls %>%
+  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+
+by_group <- design %>%
+  filter(in_numeracy) %>%
+  group_by(group = as_factor(wealth_quintile)) %>%
+  summarise(foundational_numeracy = 100 * survey_mean(my_numeracy, vartype = "ci", proportion = TRUE),
+            average_correct = survey_mean(score, vartype = NULL),
+            children = unweighted(n())) %>%
+  filter(children >= 25)
+
+# The two measures, rounded (the confidence interval is in the _low and _upp columns).
+by_group %>%
+  select(group, foundational_numeracy, average_correct, children) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 1)))
+```
+
+**Discuss:** the curriculum expects these skills by grade 2 or 3. What share of children in Primary 3 have them?
+
+> *Your answer:*
+
+### Exercise 3.2 Two ways to see the wealth gap
+
+Run Exercise 3.1 by wealth last, then this chunk: the two measures side by side. When few children get all 21 right, the poorest and the richest can both look low on foundational numeracy, while the number of questions they get right is far apart.
+
+```{r ex-3-2}
+figure_wealth <- by_group %>%
+  select(group,
+         `% with all questions right (foundational numeracy)` = foundational_numeracy,
+         `Average number of questions right (of 21)` = average_correct) %>%
+  pivot_longer(-group, names_to = "measure") %>%
+  ggplot(aes(x = group, y = value, fill = measure)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = round(value, 1)), vjust = -0.5, size = 3.2, colour = "#1f2937") +
+  facet_wrap(~ measure, scales = "free_y") +
+  scale_fill_manual(values = c("#0077a3", "#f9a01b"), guide = "none") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "Numeracy by household wealth, two ways",
+       subtitle = MY_SURVEY, x = "Wealth quintile", y = NULL, caption = "Source: MICS6, children aged 7-14. Weighted.") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
+        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
+        legend.position = "top", legend.title = element_blank(),
+        panel.grid.major.x = element_blank())
+figure_wealth
+ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_numeracy_by_wealth.png")),
+       figure_wealth, width = 9, height = 4.5, bg = "white")
+```
+
+**Discuss:** does one measure make the gap between the poorest and the richest look smaller than the other? What question does each answer?
+
+> *Your answer:*
+
+## Part 4. The four tasks
+
+### Exercise 4.1 Which tasks do children master?
+
+The share of children with every question of a task correct: first all children, then only the children who fall short. **Fill in** the filter for the children who fall short.
+
+```{r ex-4-1}
+task_shares <- function(children) {
+  children %>%
+    summarise(across(c(task_id, task_disc, task_add, task_patt), ~ 100 * weighted.mean(.x, fsweight)))
+}
+
+tasks <- bind_rows(
+  task_shares(filter(my_fls, in_numeracy)) %>% mutate(children = "All children"),
+  task_shares(filter(my_fls, in_numeracy, my_numeracy == 0)) %>% mutate(children = "Children who fall short")
+)
+tasks
+```
+
+### Exercise 4.2 Chart it
+
+Run the chunk.
+
+```{r ex-4-2}
+figure_tasks <- tasks %>%
+  pivot_longer(-children, names_to = "task", values_to = "percent") %>%
+  mutate(task = factor(task, levels = c("task_id", "task_disc", "task_add", "task_patt"),
+                       labels = c("Reading numbers", "Comparing numbers", "Addition", "Patterns"))) %>%
+  ggplot(aes(x = task, y = percent, fill = children)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+  geom_text(aes(label = paste0(round(percent), "%")), position = position_dodge(width = 0.8),
+            vjust = -0.5, size = 3.2, colour = "#1f2937") +
+  scale_fill_manual(values = c("#c7d5df", "#0077a3")) +
+  scale_y_continuous(limits = c(0, 105), breaks = c(0, 25, 50, 75, 100)) +
+  labs(title = "Where are the gaps in children's skills?",
+       subtitle = paste0(MY_SURVEY, ". Share with every question of the task correct"),
+       x = NULL, y = "%", caption = "Source: MICS6, children aged 7-14. Weighted.") +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
+        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
+        legend.position = "top", legend.title = element_blank(),
+        panel.grid.major.x = element_blank())
+figure_tasks
+ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_numeracy_tasks.png")),
+       figure_tasks, width = 8, height = 4.5, bg = "white")
+```
+
+**Discuss:** which task holds children back most? Among the children who fall short, which task have most of them already mastered? Write one sentence on what these children can already do.
+
+> *Your answer:*
+
+## Extra: if you finish early
+
+- **E.1** Run Exercise 3.1 by `as_factor(sex)` and by `as_factor(mother_edu_h)`.
+- **E.2** How many of the four tasks does each child master? Add `task_id + task_disc + task_add + task_patt` in `mutate()`, then `count()` it with `wt = fsweight`.

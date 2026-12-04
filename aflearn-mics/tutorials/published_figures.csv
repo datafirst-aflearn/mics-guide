@@ -1,0 +1,20 @@
+survey,country,year,reading_published,numeracy_published,note
+BEN_2021,Benin,2021,14.2,17.0,
+CAF_2018,Central African Republic,2018,4.7,1.5,
+COD_2017,DR Congo,2017,8.7,0.5,"Reading is 8.5 with the workflow: one story has 85 words in the questionnaire, the report counted 81."
+COM_2022,Comoros,2022,25.6,25.5,
+GHA_2017,Ghana,2017,21.4,15.7,
+GMB_2018,Gambia,2018,12.4,8.6,
+GNB_2018,Guinea-Bissau,2018,12.4,7.5,
+LSO_2018,Lesotho,2018,44.2,15.0,
+MDG_2018,Madagascar,2018,23.0,7.0,Reading and numeracy are 0.3 higher with the workflow than in the report; the cause is not yet known.
+MWI_2019,Malawi,2019,18.9,12.6,
+NGA_2021,Nigeria,2021,26.8,25.3,
+SLE_2017,Sierra Leone,2017,16.0,12.2,Reading is 15.3 with the workflow: the report counted the words read differently.
+STP_2019,Sao Tome and Principe,2019,38.4,35.8,
+SWZ_2021,Eswatini,2021,49.2,28.9,
+TCD_2019,Chad,2019,4.4,6.8,
+TGO_2017,Togo,2017,17.7,8.8,
+TUN_2018,Tunisia,2018,66.0,28.2,
+TUN_2023,Tunisia,2023,64.0,31.7,
+ZWE_2019,Zimbabwe,2019,44.4,24.6,

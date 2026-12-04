@@ -12,7 +12,7 @@ dir.create(build, recursive = TRUE)
 
 # Everything in aflearn-mics/ except data, outputs and RStudio's own files.
 files <- list.files("aflearn-mics", recursive = TRUE, all.files = TRUE)
-skip <- grepl("^data/|(^|/)outputs/|^\\.Rproj\\.user/|\\.Rhistory$|(^|/)~\\$", files)
+skip <- grepl("^data/|(^|/)outputs/|^\\.Rproj\\.user/|\\.Rhistory$|(^|/)~\\$|\\.html$|_files/|Rplots\\.pdf$", files)
 for (f in files[!skip]) {
   dir.create(file.path(build, dirname(f)), recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path("aflearn-mics", f), file.path(build, f))

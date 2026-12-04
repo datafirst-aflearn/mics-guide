@@ -1,0 +1,205 @@
+---
+title: "Tutorial 4: Adding a MICS variable (SOLUTIONS)"
+subtitle: "Day 4, morning"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: inline
+  markdown:
+    wrap: none
+---
+
+```{r setup, include = FALSE}
+# Run every chunk from the course folder (where aflearn-mics.Rproj is).
+knitr::opts_knit$set(root.dir = here::here())
+# paged.print = FALSE: tables print as plain text below the chunk, which keeps
+# RStudio's Visual editor in place while you run chunks.
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
+```
+
+## How this tutorial works
+
+You add a variable that is not in the analysis file: whether the child has a **functional difficulty** (seeing, hearing, walking, learning, ...). You follow the steps of this morning's presentation: find it, recode it so it means the same in every country, merge it, check the merge, and break reading and numeracy down by it. Then you repeat the same steps for a second variable, **child labour**.
+
+| Part | Exercises |
+|---|---|
+| 1. Find the variable | 1.1 |
+| 2. Recode and merge | 2.1 to 2.3 |
+| 3. Reading and numeracy by functional difficulty | 3.1 |
+| 4. The same steps for child labour | 4.1 |
+
+You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
+
+As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/04_adding_mics_variables.Rmd`. Chunks marked **Keep** hold code you may reuse in your own project.
+
+## Part 1. Find the variable
+
+### Exercise 1.1 Which questionnaire, which dataset
+
+The child functioning module (CF) is in the questionnaire for children aged 5-17, so its results are in `fs.sav`. MICS sums up the module in one variable, `fsdisability`. **Fill in** your survey, then run the chunk to see its label and answers.
+
+```{r ex-1-1}
+source("scripts/00_setup.R")
+library(srvyr)
+options(survey.lonely.psu = "adjust")
+
+MY_SURVEY <- "GHA_2017"
+fs <- read_sav(file.path(unicef_dir, MY_SURVEY, "fs.sav"))
+
+attr(fs$fsdisability, "label")
+fs %>% count(code = as_number(fsdisability), label = as_factor(fsdisability))
+```
+
+**Discuss:** look at a neighbour's country too. In French and Portuguese surveys the labels are in French or Portuguese. What stays the same in every survey: the label or the code?
+
+> *Your answer:*
+
+## Part 2. Recode and merge
+
+### Exercise 2.1 Recode so it means the same in every country
+
+Recode from the code, not the label: 1 = has a functional difficulty, 2 = has none, any other code is missing. **Fill in** the label for code 2: `"No functional difficulty"`.
+
+```{r ex-2-1}
+difficulty <- fs %>%
+  transmute(HH1 = as_number(HH1), HH2 = as_number(HH2), LN = as_number(LN),
+            difficulty = case_when(as_number(fsdisability) == 1 ~ "Functional difficulty",
+                                   as_number(fsdisability) == 2 ~ "No functional difficulty"),
+            # The order of the groups in tables and charts:
+            difficulty = factor(difficulty, levels = c("No functional difficulty", "Functional difficulty")))
+
+count(difficulty, difficulty)
+```
+
+### Exercise 2.2 The key: is it unique?
+
+A child is identified by `HH1` (cluster), `HH2` (household) and `LN` (the child's line in the household list). **Check:** both lines must give 0, meaning no key appears twice.
+
+```{r ex-2-2}
+fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
+my_fls <- fls %>%
+  filter(survey == MY_SURVEY) %>%
+  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)
+
+anyDuplicated(difficulty[c("HH1", "HH2", "LN")])
+anyDuplicated(my_fls[c("HH1", "HH2", "LN")])
+```
+
+### Exercise 2.3 Merge and check
+
+`left_join()` keeps every child of your file and adds `difficulty`. `relationship = "one-to-one"` stops R if a key appears twice. **Fill in** the key: `"HH1", "HH2", "LN"`.
+
+```{r ex-2-3}
+rows_before <- nrow(my_fls)
+
+my_fls <- my_fls %>%
+  left_join(difficulty, by = c("HH1", "HH2", "LN"), relationship = "one-to-one")
+
+nrow(my_fls) == rows_before
+my_fls %>% filter(in_fls) %>% count(difficulty)
+```
+
+**Check:** the first line is TRUE (no rows added or lost), and almost every child in the FLS universe has a value.
+
+**Discuss:** what would go wrong if you merged on `HH1` and `HH2` only?
+
+> *Your answer:*
+
+## Part 3. Reading and numeracy by functional difficulty
+
+### Exercise 3.1 Disaggregate and chart
+
+The children and the weight stay those of the FLS: `in_fls` and `fsweight`. A file you merge in may have its own weight (`hhweight` in `hh.sav`): do not use it for FLS results. **Fill in** the group: `difficulty`.
+
+**Keep:** this table and `chart_by()` work for any group you add. You can copy them into your own project.
+
+```{r ex-3-1}
+design <- my_fls %>%
+  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+
+by_difficulty <- design %>%
+  filter(in_fls, !is.na(difficulty)) %>%
+  group_by(group = difficulty) %>%
+  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
+            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
+by_difficulty
+
+# chart_by() draws any table made like this one. You use it again in Part 4.
+chart_by <- function(table, title) {
+  bind_rows(
+    table %>% select(group, percent = Reading, low = Reading_low, upp = Reading_upp) %>% mutate(skill = "Reading"),
+    table %>% select(group, percent = Numeracy, low = Numeracy_low, upp = Numeracy_upp) %>% mutate(skill = "Numeracy")
+  ) %>%
+    mutate(skill = factor(skill, levels = c("Reading", "Numeracy"))) %>%
+    ggplot(aes(x = group, y = percent, fill = group)) +
+    geom_col(width = 0.7) +
+    geom_errorbar(aes(ymin = low, ymax = upp), width = 0.15, colour = "#667085") +
+    geom_text(aes(y = upp, label = paste0(round(percent), "%")), vjust = -0.6, size = 3.4, colour = "#1f2937") +
+    facet_wrap(~ skill) +
+    scale_fill_manual(values = c("#0077a3", "#f9a01b", "#2e8540", "#7ebdd8", "#145b7d", "#c7d5df"), guide = "none") +
+    scale_x_discrete(labels = scales::label_wrap(14)) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+    labs(title = title, subtitle = paste0(MY_SURVEY, ". Lines: 95% confidence intervals"),
+         x = NULL, y = "% with foundational skills", caption = "Source: MICS6, children aged 7-14. Weighted.") +
+    theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
+          plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
+          strip.text = element_text(face = "bold", size = 12),
+          panel.grid.major.x = element_blank())
+}
+
+figure_difficulty <- chart_by(by_difficulty, "Foundational skills by functional difficulty")
+figure_difficulty
+ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_skills_by_difficulty.png")),
+       figure_difficulty, width = 7, height = 4.5, bg = "white")
+```
+
+**Discuss:** is the gap larger than the confidence intervals? The test was the same for every child: what might that mean for a child with a difficulty seeing or hearing? Write one sentence for a report, with that caveat.
+
+> *Your answer:*
+
+## Part 4. The same steps for child labour
+
+### Exercise 4.1 Your turn
+
+The child labour questions are in `fs.sav` too. `CL1A` to `CL1X` ask whether, in the past week, the child worked on a plot, farm or garden; helped in a family business; produced or sold goods; or did any other work for income (1 = yes, 2 = no). Tunisia 2018 has no child labour module. The chunk follows Parts 2 and 3 in one go. **Fill in** the condition for "Worked": `CL1A %in% 1 | CL1B %in% 1 | CL1C %in% 1 | CL1X %in% 1`.
+
+```{r ex-4-1}
+child_work <- fs %>%
+  transmute(HH1 = as_number(HH1), HH2 = as_number(HH2), LN = as_number(LN),
+            worked = case_when(
+              CL1A %in% 1 | CL1B %in% 1 | CL1C %in% 1 | CL1X %in% 1 ~ "Worked in the past week",
+              CL1A %in% 2 & CL1B %in% 2 & CL1C %in% 2 & CL1X %in% 2 ~ "Did not work"),
+            worked = factor(worked, levels = c("Did not work", "Worked in the past week")))
+
+anyDuplicated(child_work[c("HH1", "HH2", "LN")])                  # must be 0
+my_fls <- my_fls %>%
+  left_join(child_work, by = c("HH1", "HH2", "LN"), relationship = "one-to-one")
+nrow(my_fls) == rows_before                                          # must be TRUE
+
+design <- my_fls %>%
+  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+
+by_work <- design %>%
+  filter(in_fls, !is.na(worked)) %>%
+  group_by(group = worked) %>%
+  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
+            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
+
+figure_work <- chart_by(by_work, "Foundational skills by child labour")
+figure_work
+ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_skills_by_work.png")),
+       figure_work, width = 7, height = 4.5, bg = "white")
+```
+
+**Discuss:** does working lower learning, do children who learn less leave for work, or does something else (like poverty) cause both? Write one sentence that describes the pattern without claiming a cause.
+
+> *Your answer:*
+
+## Extra: if you finish early, or for your project
+
+- **E.1** Both at once: in Exercise 4.1, use `group_by(group = paste(difficulty, "/", worked))`. Are the children with a functional difficulty who also work furthest behind?
+- **E.2** Through the crosswalk, for every survey at once: add a row to the `variables` sheet of `crosswalk/crosswalk.xlsx` (`new_name` functional_difficulty, `file` fs, `mics_name` fsdisability, `value_labels` 1=Has functional difficulty; 2=Has no functional difficulty) and run `run_all.R` again.

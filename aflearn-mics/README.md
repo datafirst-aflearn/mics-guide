@@ -12,6 +12,10 @@ Everything made from them stays on your computer.
 
 ## Getting started
 
+You need R and **RStudio 2026.11 or newer** (<https://posit.co/download/rstudio-desktop/>).
+In older versions, the Visual editor jumps to the top of the file and can skip chunks when
+you run the tutorials.
+
 1. **Download the course folder** from the course site
    (<https://datafirst-aflearn.github.io/mics-guide/aflearn-mics.zip>) and unzip it to a
    short path, for example `C:/aflearn-mics/`. Long paths can break unzipping on Windows.
@@ -43,9 +47,11 @@ aflearn-mics/
 │   ├── 03_prepare_fls.R        the reading stories and numeracy answers in one shape
 │   ├── 04_compute_fls.R        foundational reading and numeracy
 │   └── 05_reading_status.R     the reading status cascade
-├── tutorials/                  the guided tutorials
-│   └── outputs/                their tables and figures
+├── tutorials/                  the guided tutorials (Days 2 to 4), one .Rmd each
+│   ├── solutions/              the same tutorials, filled in
+│   └── outputs/                their tables, figures and knitted reports
 ├── project/                    your own project
+│   ├── own_project.R           a start for your own analysis
 │   └── outputs/                its tables and figures
 └── data/                       on your computer only
     ├── raw/                    your download; the scripts never change it
