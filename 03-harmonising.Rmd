@@ -1,17 +1,120 @@
 # Harmonising MICS6 data {#c03-harmonise}
 
-While the MICS6 questionnaires are largely standardised, there are important differences between countries in  variable names, education codes, languages, and omitted modules differ across surveys. [IPUMS MICS](https://mics.ipums.org/mics/) aligns much of the background MICS data. However, it still keeps only one reading passage, so it is a poor base for foundational reading in multi-passage surveys ([Getting IPUMS MICS files](#ipums-reading-warning)).
+Every MICS6 survey starts from the same model questionnaires, so it is tempting to treat the 19 African surveys as one dataset stored in 19 files. They are not. Each country adapts and translates the questionnaires, chooses its modules, and processes its own data. The result is 19 data products that look alike and differ in ways that change estimates. Harmonisation is the work of finding those differences and deciding what to do about each one.
 
-To help with this issue, AFLEARN has created an R script suite that unpacks the UNICEF zip file and harmonises African MICS surveys to one child-level analysis microdata file. 
+If you followed [Getting UNICEF MICS files](#c01-unicef), `run_all.R` has already done this work and written `afr-mics-harmonised-fls-v1`. That convenience hides the decisions. Every estimate you make from the file inherits them: which children count as having read a story, how one country's school levels line up with another's, and what a missing reading score means. This chapter sets out those decisions, why they were made, and how to check or change them.
 
-``` text
-Data/AFLEARN Harmonised Data/mics6-fs-harmonised-v2.0.dta
-```
-The microdata file comes with a researcher-facing Excel workbook, `mics6-crosswalk.xlsx`. The workbook describes contains information on the MICS country survey included, harmonisation cross-walk, education-level mapping for each country survey, and preliminary data repairs.
+[IPUMS MICS](#c01-ipums) has already harmonised much of the background data, but it keeps only one reading passage per survey, so for foundational reading the work has to start from the UNICEF files.
 
-If you do not yet have this file, go to [Getting UNICEF MICS files](#c01-unicef). Put `MICS_Datasets.zip` beside `Script/` in a project folder and run:
+## What a similar cross-country MICS questionnaire hides {#c03-why}
 
-```{r eval=FALSE}
-source("Script/run-it.R")
-```
+Pooling surveys assumes that a variable means the same thing in every one of them. In MICS6 that assumption fails in five critical ways.
+
+### The same question under a different name
+
+Most variables keep their MICS name in every survey, but not all. Of the 61 source variables in the crosswalk, 11 have another name in at least one survey. Sierra Leone 2017 has no `FL28`. The result of the child's interview, which decides who enters the foundational learning indicators, is in `FL29`. Code written for `FL28` fails here, and you notice. A harmonised file that fills the gap with missing values drops Sierra Leone from every foundational learning estimate.
+
+### A different question under the same name
+
+The reverse is harder to see. In Malawi 2019–20, `HC10F` asks whether the household owns a boat with a motor. In Lesotho 2018, `HC10F` asks about an animal-drawn plough, and the survey has no boat question at all. Append the two files and Lesotho's ploughs become boats. Both columns hold yes/no answers, so nothing looks wrong. The crosswalk records Lesotho's boat as not collected.
+
+### The same code with a different meaning
+
+Codes differ more often than names. Eleven variables carry codes specific to each survey, among them region, stratum, home language, language of instruction, school type, and every education variable. Take the highest level of school the child has attended (`CB5A`). Code 2 is lower secondary in Benin (*Secondaire 1*), upper secondary in Guinea-Bissau (*Secundário*), and vocational training in Zimbabwe. Code 3 is higher education in Lesotho and Eswatini. A pooled count of code 2 adds these together.
+
+The harmonised file therefore keeps each survey's own code, made unique to that survey, and places a harmonised copy beside it: `highest_level_h`, `mother_edu_h`, `lang_home_h`, and so on. The `level_map` sheet of the crosswalk builds these copies from 1,588 survey-specific codes across nine variables.
+
+### A reading assessment built differently
+
+Background questions differ at the margins. The reading assessment differs in design. Thirteen of the 19 surveys give every child one story in one language. The other six use three other designs: Malawi offers a story in Chichewa or English, and some children read both; Lesotho and Madagascar give two stories in two languages; Nigeria, Eswatini and Zimbabwe give a second story to children who fail the first. Together the surveys hold 41 versions of the story, from 38 words (Ndebele, Zimbabwe) to 88 words (Igbo, Nigeria). Foundational reading requires 90% of the words read correctly, so the bar is 35 words for one story and 80 for another. [The reading assessment](#c03-reading) shows how the harmonised file brings these designs into one shape.
+
+### Values that cannot be true
+
+Some files contain recording errors that only make sense inside one survey. In Sierra Leone 2017, 63 children have more words read incorrectly than words attempted. In Zimbabwe 2019, 997 children assessed in Shona or Ndebele have 72 words attempted, which is the length of the English story; their own stories have 46 and 50 words. Uncorrected, these errors decide who reaches the 90% bar. [Decisions the harmonised file makes for you](#c03-decisions) explains each repair.
+
+Only the first of these five problems stops your code. The other four run cleanly and produce plausible tables, and the error shows only when someone compares the result with the country's own report.
+
+## The reading assessment {#c03-reading}
+
+[Foundational Learning Skills Module](#c02-fls) followed one child through one story. Across the 19 surveys, a child may read one story or two, in any of up to four languages, and the harmonised microdata file has to record every case in the same columns.
+
+### Four reading methods
+
+| Design | Surveys | What the child reads |
+|------------------|---------------------------|---------------------------|
+| One story, one language | Benin, Central African Republic, Chad, Comoros, DR Congo, Gambia, Ghana, Guinea-Bissau, São Tomé and Príncipe, Sierra Leone, Togo, Tunisia 2018 and 2023 | One story in French, English, Portuguese or Arabic |
+| One story, two languages | Malawi | A story in Chichewa or English; 130 children read both |
+| Two stories, two languages | Lesotho, Madagascar | A story in each language, whatever the result on the first |
+| Second story after a fail | Nigeria, Eswatini, Zimbabwe | A second story, almost always in another language, for children who did not pass the first story or its practice sentence |
+
+In Zimbabwe, 1,155 children read a second story, and 511 of the 1,959 children with foundational reading skills meet the standard only on it. In Lesotho, the figure is 445 of 1,251. If one drops the second story, then these children leave the numerator. In Nigeria, Eswatini and Zimbabwe, they are children who struggled in the first language and succeeded in another.
+
+### One shape for every survey
+
+Our harmonisation process stores every child's stories in the same columns, whatever the design. Each column exists for `story1` and `story2`.
+
+| Variable | Meaning |
+|-----------------------------|-------------------------------------------|
+| `story1_lang` | Language of the story in this slot |
+| `story1_id` | Which story it was (1 or 2) |
+| `story1_length` | Number of words in that story |
+| `story1_words_att`, `story1_words_correct` | Words attempted and words read correctly |
+| `story1_lit1`–`story1_lit3`, `story1_inf1`, `story1_inf2` | The three literal and two inferential questions (1 = correct) |
+| `story1_reading_accuracy` | Words read correctly as a percentage of the story's length |
+| `readmthd` | The survey's design: 1 to 4, in the order of the table above |
+
+Note that `story1` and `story2` are slots, not languages. A Malawian child who read only Chichewa has it in `story1`. A child who read English and then Chichewa has English in `story1` and Chichewa in `story2`. 
+
+### Which story counts
+
+A child has foundational reading skills when one story meets all three parts of the rule: 90% of its words read correctly, all three literal questions correct, and both inferential questions correct. The parts do not combine across stories. Reading 90% of the English story and answering all five Chichewa questions does not count. `best_story_result` and `best_comp_score` variables summarise the better of a child's two stories. This rule gives a child in a two-story survey two chances to meet the standard and a child in a one-story survey one. [Decisions the harmonised file makes for you](#c03-decisions) returns to what that means for comparing countries.
+
+## Decisions the harmonised file makes for you {#c03-decisions}
+
+Every harmonised file rests on choices. Where a published MICS report sets a rule, the file follows it. Where the data contradict themselves, the file repairs them. The decisions below move estimates the most.
+
+### Children without a story count as not reading
+
+The denominator for foundational reading is every child aged 7–14 whose own interview was completed (`FL28`, or `FL29` in Sierra Leone 2017). A child in that group who never read a story counts as not having foundational reading skills, as in the official indicator. Children miss the story for different reasons: no story existed in their language, they did not want to read, or they failed the practice sentence. `status` records which.
+
+The rule weighs differently from country to country. In Tunisia, nine in ten children reached a story; in Chad and Guinea-Bissau, about half had no story in their language.
+
+| Survey | No story (%) | No story in the child's language (%) | Foundational reading (%) |
+|----------------|---------------:|---------------:|---------------:|
+| Tunisia 2018 | 9.6 | 0.0 | 66.0 |
+| Zimbabwe 2019 | 31.2 | 2.5 | 44.3 |
+| Gambia 2018 | 59.4 | 31.1 | 12.4 |
+| Sierra Leone 2017 | 59.9 | 34.9 | 15.3 |
+| Guinea-Bissau 2018 | 64.3 | 53.3 | 12.5 |
+| Chad 2019 | 74.9 | 49.8 | 4.4 |
+
+Weighted percentages of children aged 7–14 with a completed interview.
+
+Chad's 4.4% says as much about which languages the assessment offered as about how well Chadian children read. Before you compare reading across countries, report how many children reached a story.
+
+### Language mismatch is inferred
+
+MICS6 does not record directly that a child's language had no story. The file infers it. It takes the language the questionnaire would offer, which is the language of instruction for a child who has ever attended school and the home language otherwise. It then checks whether the survey had a story in that language. A child who consented, has no story result, gave no answer on whether they wanted to read, and had no story in the offered language counts as a language mismatch.
+
+### Two chances in two-story surveys
+
+Counting the better of two stories follows the MICS rule, but it treats countries unequally. A child in Lesotho, Madagascar, Nigeria, Eswatini or Zimbabwe had two chances to meet the standard, while a child in the 13 one-story surveys had one. In Zimbabwe, a quarter of the children with foundational reading skills ($511$ of $1959$) met it on the second story. When you compare reading levels across reading methods, show `readmthd` beside each estimate, or repeat the analysis with `story1` alone as a check.
+
+### Sierra Leone's numeracy standard
+
+The Sierra Leone 2017 report scores only the first three of the five pattern items, so its foundational numeracy rests on 19 items, and not 21. Scored on all five, no child in the harmonised file meets the standard. The file follows the report, which gives 12.2%. The price is a lower bar than in the other 18 surveys, so treat Sierra Leone's numeracy as not strictly comparable.
+
+### Repairs to recorded values
+
+| Survey | What the data show | What the harmonised file does |
+|------------------|--------------------------------|--------------------------|
+| Zimbabwe 2019 | 997 children assessed in Shona or Ndebele have 72 words attempted, the length of the English story | Caps words attempted at the length of the story the child read |
+| Sierra Leone 2017 | 63 children have more words wrong than words attempted | Raises words attempted to words wrong, so the child read 0 words correctly |
+| Lesotho 2018 | `FL100` labels Sesotho as 1 and English as 2, but children coded 1 stop at 64 words, the English story's length, and children coded 2 reach 71, the Sesotho story's length | Treats 1 as English and 2 as Sesotho |
+| Central African Republic 2018, Madagascar 2018, São Tomé and Príncipe 2019 | Children who never saw the story have 0 words attempted; in the Central African Republic, 5,091 of 6,167 word counts are 0 | Counts a story as read only from one word attempted |
+| Ghana 2017, Gambia 2018, Lesotho 2018 | The practice answer was typed into the pattern items for 516, 127 and 345 children | Leaves those children out of numeracy, as the published reports do |
+
+The `notes` columns of the crosswalk's `surveys` and `stories` sheets record every survey-specific rule.
+
+
 

@@ -1,18 +1,5 @@
 
-# Analysing MICS6 data in R {#c03-r}
-
-UNICEF’s Multiple Indicator Cluster Surveys (MICS) collect comparable
-information on children across many African countries. Official country files
-use different layouts and codes, so they do not pool cleanly on their own. This
-guide’s harmonised file puts those surveys on one child-level footing: shared
-names, a common education-level map, numeracy items, and reading outcomes.
-
-This chapter asks what that African file can show about schooling and
-foundational skills. The ladder is fixed: explore the sample, check over-age
-enrolment across countries, then dig into Ghana for private schooling,
-numeracy, and a gender interaction. Download and harmonisation steps live in
-[Getting MICS6 data](#c01-download) and
-[Harmonising MICS6 data](#c03-harmonise).
+# Analysing MICS6 foundational learning data in R {#c03-r}
 
 ## Packages
 
