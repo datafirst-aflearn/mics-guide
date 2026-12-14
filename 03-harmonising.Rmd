@@ -12,17 +12,17 @@ Pooling surveys assumes that a variable means the same thing in every one of the
 
 ### The same question under a different name
 
-Most variables keep their MICS name in every survey, but not all. Of the 61 source variables in the crosswalk, 11 have another name in at least one survey. Sierra Leone 2017 has no `FL28`. The result of the child's interview, which decides who enters the foundational learning indicators, is in `FL29`. Code written for `FL28` fails here, and you notice. A harmonised file that fills the gap with missing values drops Sierra Leone from every foundational learning estimate.
+Most variables keep their MICS name in every survey, but not all. Of the 61 source variables in the [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx), 11 have another name in at least one survey. Sierra Leone 2017 has no `FL28`. The result of the child's interview, which decides who enters the foundational learning indicators, is in `FL29`. Code written for `FL28` fails here, and you notice. A harmonised file that fills the gap with missing values drops Sierra Leone from every foundational learning estimate.
 
 ### A different question under the same name
 
-The reverse is harder to see. In Malawi 2019–20, `HC10F` asks whether the household owns a boat with a motor. In Lesotho 2018, `HC10F` asks about an animal-drawn plough, and the survey has no boat question at all. Append the two files and Lesotho's ploughs become boats. Both columns hold yes/no answers, so nothing looks wrong. The crosswalk records Lesotho's boat as not collected.
+The reverse is harder to see. In Malawi 2019–20, `HC10F` asks whether the household owns a boat with a motor. In Lesotho 2018, `HC10F` asks about an animal-drawn plough, and the survey has no boat question at all. Append the two files and Lesotho's ploughs become boats. Both columns hold yes/no answers, so nothing looks wrong. The [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx) records Lesotho's boat as not collected.
 
 ### The same code with a different meaning
 
 Codes differ more often than names. Eleven variables carry codes specific to each survey, among them region, stratum, home language, language of instruction, school type, and every education variable. Take the highest level of school the child has attended (`CB5A`). Code 2 is lower secondary in Benin (*Secondaire 1*), upper secondary in Guinea-Bissau (*Secundário*), and vocational training in Zimbabwe. Code 3 is higher education in Lesotho and Eswatini. A pooled count of code 2 adds these together.
 
-The harmonised file therefore keeps each survey's own code, made unique to that survey, and places a harmonised copy beside it: `highest_level_h`, `mother_edu_h`, `lang_home_h`, and so on. The `level_map` sheet of the crosswalk builds these copies from 1,588 survey-specific codes across nine variables.
+The harmonised file therefore keeps each survey's own code, made unique to that survey, and places a harmonised copy beside it: `highest_level_h`, `mother_edu_h`, `lang_home_h`, and so on. The `level_map` sheet of the [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx) builds these copies from 1,588 survey-specific codes across nine variables.
 
 ### A reading assessment built differently
 
@@ -30,7 +30,7 @@ Background questions differ at the margins. The reading assessment differs in de
 
 ### Values that cannot be true
 
-Some files contain recording errors that only make sense inside one survey. In Sierra Leone 2017, 63 children have more words read incorrectly than words attempted. In Zimbabwe 2019, 997 children assessed in Shona or Ndebele have 72 words attempted, which is the length of the English story; their own stories have 46 and 50 words. Uncorrected, these errors decide who reaches the 90% bar. [Decisions the harmonised file makes for you](#c03-decisions) explains each repair.
+Some files contain recording errors that only make sense inside one survey. In Sierra Leone 2017, 63 children have more words read incorrectly than words attempted. In Zimbabwe 2019, 997 children assessed in Shona or Ndebele have 72 words attempted, which is the length of the English story; their own stories have 46 and 50 words. Uncorrected, these errors decide who reaches the 90% bar. [Decisions](#c03-decisions) the harmonised file makes for you explains each repair.
 
 Only the first of these five problems stops your code. The other four run cleanly and produce plausible tables, and the error shows only when someone compares the result with the country's own report.
 
@@ -63,11 +63,38 @@ Our harmonisation process stores every child's stories in the same columns, what
 | `story1_reading_accuracy` | Words read correctly as a percentage of the story's length |
 | `readmthd` | The survey's design: 1 to 4, in the order of the table above |
 
-Note that `story1` and `story2` are slots, not languages. A Malawian child who read only Chichewa has it in `story1`. A child who read English and then Chichewa has English in `story1` and Chichewa in `story2`. 
+Note that `story1` and `story2` are slots, not languages. A Malawian child who read only Chichewa has it in `story1`. A child who read English and then Chichewa has English in `story1` and Chichewa in `story2`.
 
 ### Which story counts
 
-A child has foundational reading skills when one story meets all three parts of the rule: 90% of its words read correctly, all three literal questions correct, and both inferential questions correct. The parts do not combine across stories. Reading 90% of the English story and answering all five Chichewa questions does not count. `best_story_result` and `best_comp_score` variables summarise the better of a child's two stories. This rule gives a child in a two-story survey two chances to meet the standard and a child in a one-story survey one. [Decisions the harmonised file makes for you](#c03-decisions) returns to what that means for comparing countries.
+A child has foundational reading skills when one story meets all three parts of the rule: 90% of its words read correctly, all three literal questions correct, and both inferential questions correct. The parts do not combine across stories. Reading 90% of the English story and answering all five Chichewa questions does not count. `best_story_result` and `best_comp_score` variables summarise the better of a child's two stories. This rule gives a child in a two-story survey two chances to meet the standard and a child in a one-story survey one. [Decisions](#c03-decisions) the harmonised file makes for you returns to what that means for comparing countries.
+
+### Reading status {#c03-status}
+
+`reading_status` records, for every child in the file, the furthest step of the reading assessment they reached. It runs from 0 to 15 and covers every row, not only the children who read a story. The variable is built from the interview result, the child's age, the caregiver's and the child's consent, language mismatch, whether the child wanted to read, the practice sentences, and the story results.
+
+A blank reading score has many meanings ([Foundational Learning Skills Module](#c02-fls)), and the official indicator turns them all into 0. `reading_status` keeps them apart. It shows how many children reached a story, which you need to know before comparing countries. It shows where children stop, which the *yes/no* indicator hides: at the practice sentence, at zero words, or below 90% accuracy. 
+
+| Stage | Code | Meaning |
+|----------------|--------------:|-----------------------------------------|
+| Outside the assessment | 0 | Caregiver not interviewed |
+|  | 1 | Age below 7 or above 14 |
+|  | 2 | Caregiver refused the FLS module |
+|  | 3 | Child refused the FLS module |
+|  | 14 | FLS not completed |
+| No story reached | 4 | Language mismatch |
+|  | 5 | Child did not want to read |
+|  | 6 | Did not read the practice sentence correctly |
+|  | 7 | Read every practice word correctly but got the questions wrong |
+|  | 8 | Passed the practice but the passage is missing |
+| Read a story | 9 | Read zero words correctly |
+|  | 10 | Accuracy below 90% |
+|  | 11 | Accuracy of 90% or more |
+|  | 12 | All three literal questions correct |
+|  | 13 | All five questions correct |
+| Check | 15 | Consented, but no reading result and no language mismatch |
+
+Across the 19 surveys, 95,814 children aged 7–14 completed the interview. Unweighted, 46,957 of them never reached a story (codes 4 to 8), and 20,411 met the standard.
 
 ## Decisions the harmonised file makes for you {#c03-decisions}
 
@@ -75,12 +102,12 @@ Every harmonised file rests on choices. Where a published MICS report sets a rul
 
 ### Children without a story count as not reading
 
-The denominator for foundational reading is every child aged 7–14 whose own interview was completed (`FL28`, or `FL29` in Sierra Leone 2017). A child in that group who never read a story counts as not having foundational reading skills, as in the official indicator. Children miss the story for different reasons: no story existed in their language, they did not want to read, or they failed the practice sentence. `status` records which.
+The denominator for foundational reading is every child aged 7–14 whose own interview was completed (`FL28`, or `FL29` in Sierra Leone 2017). A child in that group who never read a story counts as not having foundational reading skills, as in the official indicator. Children miss the story for different reasons: no story existed in their language, they did not want to read, or they failed the practice sentence. [`reading_status`](#c03-status) records which.
 
 The rule weighs differently from country to country. In Tunisia, nine in ten children reached a story; in Chad and Guinea-Bissau, about half had no story in their language.
 
-| Survey | No story (%) | No story in the child's language (%) | Foundational reading (%) |
-|----------------|---------------:|---------------:|---------------:|
+| Survey | No story ($%$) | No story in the child's language ($%$) | Foundational reading ($%$) |
+|------------------|-----------------:|-----------------:|-----------------:|
 | Tunisia 2018 | 9.6 | 0.0 | 66.0 |
 | Zimbabwe 2019 | 31.2 | 2.5 | 44.3 |
 | Gambia 2018 | 59.4 | 31.1 | 12.4 |
@@ -90,7 +117,7 @@ The rule weighs differently from country to country. In Tunisia, nine in ten chi
 
 Weighted percentages of children aged 7–14 with a completed interview.
 
-Chad's 4.4% says as much about which languages the assessment offered as about how well Chadian children read. Before you compare reading across countries, report how many children reached a story.
+Chad's $4.4\%$ says as much about which languages the assessment offered as about how well Chadian children read. Before you compare reading across countries, report how many children reached a story.
 
 ### Language mismatch is inferred
 
@@ -107,14 +134,11 @@ The Sierra Leone 2017 report scores only the first three of the five pattern ite
 ### Repairs to recorded values
 
 | Survey | What the data show | What the harmonised file does |
-|------------------|--------------------------------|--------------------------|
+|------------------|------------------------------|------------------------|
 | Zimbabwe 2019 | 997 children assessed in Shona or Ndebele have 72 words attempted, the length of the English story | Caps words attempted at the length of the story the child read |
 | Sierra Leone 2017 | 63 children have more words wrong than words attempted | Raises words attempted to words wrong, so the child read 0 words correctly |
 | Lesotho 2018 | `FL100` labels Sesotho as 1 and English as 2, but children coded 1 stop at 64 words, the English story's length, and children coded 2 reach 71, the Sesotho story's length | Treats 1 as English and 2 as Sesotho |
 | Central African Republic 2018, Madagascar 2018, São Tomé and Príncipe 2019 | Children who never saw the story have 0 words attempted; in the Central African Republic, 5,091 of 6,167 word counts are 0 | Counts a story as read only from one word attempted |
 | Ghana 2017, Gambia 2018, Lesotho 2018 | The practice answer was typed into the pattern items for 516, 127 and 345 children | Leaves those children out of numeracy, as the published reports do |
 
-The `notes` columns of the crosswalk's `surveys` and `stories` sheets record every survey-specific rule.
-
-
-
+The `notes` columns of the [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx)'s `surveys` and `stories` sheets record every survey-specific rule.

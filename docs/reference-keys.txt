@@ -20,6 +20,7 @@ c03-reading
 four-reading-methods
 one-shape-for-every-survey
 which-story-counts
+c03-status
 c03-decisions
 children-without-a-story-count-as-not-reading
 language-mismatch-is-inferred
