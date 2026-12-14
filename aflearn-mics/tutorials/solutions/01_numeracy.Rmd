@@ -1,10 +1,20 @@
 ---
-title: "Tutorial 1: Foundational numeracy in your country (SOLUTIONS)"
+title: "Tutorial 1: Foundational numeracy in your country"
 subtitle: "Day 2, morning"
 output:
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    highlight: tango
   html_document:
     toc: true
     toc_float: true
+geometry: margin=2.2cm
+fontsize: 11pt
+colorlinks: true
+header-includes:
+  - \usepackage{fvextra}
+  - '\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}'
 knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
 editor_options:
   chunk_output_type: inline
@@ -22,12 +32,12 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-| Part | Exercises |
-|---|---|
-| 1. Compute and validate numeracy | 1.1 to 1.4 |
-| 2. The numeracy score | 2.1 to 2.3 |
-| 3. By age, grade and wealth | 3.1 and 3.2 |
-| 4. The four tasks | 4.1 and 4.2 |
+| Part                              | Exercises   |
+|-----------------------------------|-------------|
+| 1\. Compute and validate numeracy | 1.1 to 1.4  |
+| 2\. The numeracy score            | 2.1 to 2.3  |
+| 3\. By age, grade and wealth      | 3.1 and 3.2 |
+| 4\. The four tasks                | 4.1 and 4.2 |
 
 You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
@@ -97,7 +107,7 @@ my_fls %>% count(my_numeracy, numeracy_skill)
 The FS questionnaire has its own weight, `fsweight`. The survey design (clusters `psu`, strata `stratum`) gives the confidence interval. **Fill in** your indicator.
 
 ```{r ex-1-4}
-design <- my_fls %>%
+des <- my_fls %>%
   as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
 
 design %>%
@@ -120,7 +130,7 @@ read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
 From here on you use two measures. They answer different questions:
 
 | Measure | What it counts | A child with 18 of 21 correct |
-|---|---|---|
+|------------------------|------------------------|------------------------|
 | **Foundational numeracy** (the indicator, `my_numeracy`) | Did the child get all 21 questions right? Reported as the % of children who did | No: counts as 0 |
 | **Score** (`score`) | How many of the 21 questions the child got right. Reported as the average number correct | 18 |
 

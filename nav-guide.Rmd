@@ -484,7 +484,7 @@ h1.title,
     {
       title: "Understanding MICS6 data",
       details: "Files, who is in fs, and how FLS is scored.",
-      href: "ch-whats-in-data.html",
+      href: "c02-whats-in-data.html",
       category: "Guide",
       keywords: "structure sample survey microdata whats in the data mics files identifiers fs reading numeracy fls"
     },

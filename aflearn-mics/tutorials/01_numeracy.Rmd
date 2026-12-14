@@ -22,12 +22,12 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-| Part | Exercises |
-|---|---|
-| 1. Compute and validate numeracy | 1.1 to 1.4 |
-| 2. The numeracy score | 2.1 to 2.3 |
-| 3. By age, grade and wealth | 3.1 and 3.2 |
-| 4. The four tasks | 4.1 and 4.2 |
+| Part                              | Exercises   |
+|-----------------------------------|-------------|
+| 1\. Compute and validate numeracy | 1.1 to 1.4  |
+| 2\. The numeracy score            | 2.1 to 2.3  |
+| 3\. By age, grade and wealth      | 3.1 and 3.2 |
+| 4\. The four tasks                | 4.1 and 4.2 |
 
 You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
@@ -53,7 +53,7 @@ options(survey.lonely.psu = "adjust")
 fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
 count(fls, survey)
 
-MY_SURVEY <- "____"
+MY_SURVEY <- "-----"
 my_fls <- fls %>% filter(survey == MY_SURVEY)
 ```
 
@@ -62,10 +62,12 @@ my_fls <- fls %>% filter(survey == MY_SURVEY)
 Numeracy counts children aged 7-14 whose module was completed (FL28 = 1, in `fl_child_result`). In Ghana, Gambia and Lesotho, children whose practice answer was typed into the pattern questions are left out (`fl27_shift = 1`). **Fill in** the age range.
 
 ```{r ex-1-2}
-my_fls %>% filter(age %in% 7:14) %>% count(as_factor(fl_child_result))
+my_fls %>%
+  filter(age %in% 7:14) %>% 
+  count(fl_child_result)
 
 my_fls <- my_fls %>%
-  mutate(in_numeracy = age %in% ____ & fl_child_result %in% 1 & fl27_shift %in% 0)
+  mutate(in_numeracy = age %in% 7:14 & fl_child_result %in% 1 & fl27_shift %in% 0)
 ```
 
 **Discuss:** which children aged 7-14 are left out, and why?
@@ -98,7 +100,10 @@ The FS questionnaire has its own weight, `fsweight`. The survey design (clusters
 
 ```{r ex-1-4}
 design <- my_fls %>%
-  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+  as_survey_design(ids = psu,
+                   strata = stratum,
+                   weights = fsweight,
+                   nest = TRUE)
 
 design %>%
   filter(in_numeracy) %>%
@@ -120,7 +125,7 @@ read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
 From here on you use two measures. They answer different questions:
 
 | Measure | What it counts | A child with 18 of 21 correct |
-|---|---|---|
+|------------------------|------------------------|------------------------|
 | **Foundational numeracy** (the indicator, `my_numeracy`) | Did the child get all 21 questions right? Reported as the % of children who did | No: counts as 0 |
 | **Score** (`score`) | How many of the 21 questions the child got right. Reported as the average number correct | 18 |
 

@@ -250,17 +250,16 @@ age_gha_g2 %>%
   ) +
   labs(
     title = "Many primary grade 2 learners are older than 7–8",
-    subtitle = "Ghana · weighted share by age · amber = age 10+",
+    subtitle = "Ghana · weighted share by age",
     x = "Age",
     y = NULL,
-    caption = "Source: MICS6, Ghana 2017."
+    caption = "Source: MICS6, Ghana 2017"
   ) +
   theme_aflearn() +
   theme(axis.text.x = aflearn_axis_category())
 ```
 
-The mass sits at 7–8, but the amber bars show a long right tail into the teens.
-That is the over-age problem in one classroom label.
+The mass sits at $7–8$, but the amber bars show a long right tail into the teens. That is the over-age problem in one classroom label.
 
 ```{r overage-by-country}
 overage_cty <- design_pooled(g2_prim) %>%
@@ -477,7 +476,7 @@ newdata %>%
   select(school, sex_lab, age, mother_edu_f, predicted)
 ```
 
-```{r plot-predicted, fig.cap="Predicted mean numeracy by school type and sex — Ghana, controls at sample profile."}
+```{r plot-predicted, fig.cap="Predicted mean numeracy by school type and sex. Ghana, controls at sample profile."}
 pred_plot <- newdata %>%
   mutate(
     school = factor(
@@ -500,7 +499,7 @@ pred_plot %>%
   scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
   labs(
     title = "Predicted numeracy by school type and sex",
-    subtitle = "Ghana · age and mother’s education held at the sample profile",
+    subtitle = "Ghana. Age and mother’s education held at the sample profile",
     x = NULL,
     y = "Predicted numeracy score",
     caption = "Source: MIC6, Ghana 2017"

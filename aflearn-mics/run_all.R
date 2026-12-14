@@ -9,6 +9,7 @@
 #-------------------------------------------------------------------
 
 scripts <- c(
+  "scripts/00_setup.R",
   "scripts/01_unzip.R",                # take the files out of the download
   "scripts/02_prepare_background.R",   # background variables, one name for all surveys
   "scripts/03_prepare_fls.R",          # the reading stories and numeracy answers

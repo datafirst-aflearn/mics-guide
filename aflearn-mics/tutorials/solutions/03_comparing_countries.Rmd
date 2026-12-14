@@ -25,11 +25,11 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 You build a comparison chart, then check it against the four considerations from this morning's presentation, in the same order.
 
 | Part | Exercises |
-|---|---|
-| 1. Reading and numeracy side by side | 1.1 and 1.2 |
-| 2. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
-| 3. The caveats on the chart | 3.1 |
-| 4. From notebook to script | 4.1 and 4.2, at the start of your own project |
+|----|----|
+| 1\. Reading and numeracy side by side | 1.1 and 1.2 |
+| 2\. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
+| 3\. The caveats on the chart | 3.1 |
+| 4\. From notebook to script | 4.1 and 4.2, at the start of your own project |
 
 You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
 
@@ -73,13 +73,16 @@ my_fls <- fls %>%
 
 ```{r ex-1-2}
 design <- my_fls %>%
-  as_survey_design(ids = psu_id, strata = stratum, weights = fsweight, nest = TRUE)
+  as_survey_design(ids = psu_id,
+                   strata = stratum,
+                   weights = fsweight,
+                   nest = TRUE)
 
 headline <- design %>%
   filter(in_fls) %>%
-  group_by(survey_name) %>%
-  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
+  group_by(survey) %>%
+  summarise(Reading  = survey_mean(reading_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE),
+            Numeracy = survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
 
 both <- bind_rows(
   headline %>% select(survey_name, percent = Reading, low = Reading_low, upp = Reading_upp) %>% mutate(skill = "Reading"),
@@ -262,7 +265,7 @@ ggsave(file.path(tutorial_output_dir, "countries_side_by_side.png"), chart_final
 Do this at the start of your own project time. Your project is a script, `project/own_project.R`: the same R code, without the text around it. Running it works almost as here.
 
 | In this notebook | In a script |
-|---|---|
+|----|----|
 | A chunk | A section: a comment line that ends in `----`, such as `# My analysis ----` |
 | Run a chunk: the green arrow, or Ctrl+Shift+Enter | Run a section: Ctrl+Alt+T. Run one line or a selection: Ctrl+Enter |
 | Results below the chunk | Tables in the Console, charts in the Plots pane |
@@ -270,12 +273,12 @@ Do this at the start of your own project time. Your project is a script, `projec
 
 ### Exercise 4.1 Move the basics into your script
 
-1. Open `project/own_project.R`. It already loads the data.
-2. Copy the basics into the section `# The basics ----`. They are the chunks with a bold **Keep:** line above them, in this tutorial Exercises 1.1 and 1.2:
+1.  Open `project/own_project.R`. It already loads the data.
+2.  Copy the basics into the section `# The basics ----`. They are the chunks with a bold **Keep:** line above them, in this tutorial Exercises 1.1 and 1.2:
     - From Exercise 1.1, the lines from `MY_COUNTRIES <-` to the end of the chunk. The lines above it load the data, which `own_project.R` already does.
     - From Exercise 1.2, the whole chunk.
-3. Run the sections one at a time with Ctrl+Alt+T, and look at the results in the Console and the Plots pane.
-4. **Check:** restart R (Session > Restart R), then click **Source**. The script runs to the end with no errors.
+3.  Run the sections one at a time with Ctrl+Alt+T, and look at the results in the Console and the Plots pane.
+4.  **Check:** restart R (Session \> Restart R), then click **Source**. The script runs to the end with no errors.
 
 ### Exercise 4.2 A section of your own
 

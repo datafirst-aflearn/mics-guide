@@ -1,3 +1,27 @@
+---
+title: "Who is assessed in MICS microdata?"
+subtitle: ""
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    highlight: tango
+  html_document:
+    toc: true
+    toc_float: true
+geometry: margin=2.2cm
+fontsize: 11pt
+colorlinks: true
+header-includes:
+  - \usepackage{fvextra}
+  - '\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}'
+knit: (function(input, ...) rmarkdown::render(input, output_dir = here::here("tutorials", "outputs")))
+editor_options:
+  chunk_output_type: inline
+  markdown:
+    wrap: none
+---
+
 ## Who is assessed? {#c06-who-assessed}
 
 ### Research question
@@ -16,11 +40,16 @@ For each survey, describe:
 - grade among currently enrolled children; and
 - number of children contributing to learning outcomes.
 
+```{r}
+library(haven)
+dat = read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+```
+
 ### Weighted age distribution
 
 ```{r eval=FALSE}
 des %>%
-  group_by(country_iso3, age) %>%
+  group_by(iso3, age) %>%
   summarise(
     share = survey_mean(
       vartype = "ci",

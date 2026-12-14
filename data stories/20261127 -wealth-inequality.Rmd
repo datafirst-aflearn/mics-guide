@@ -23,7 +23,7 @@ Standard MICS wealth quintiles are:
 ```{r eval=FALSE}
 des %>%
   filter(age >= 7, age <= 14) %>%
-  group_by(country_iso3, windex5) %>%
+  group_by(iso3, wealth_quintile) %>%
   summarise(
     foundational_num = survey_mean(
       foundational_numeracy,
