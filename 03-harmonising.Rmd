@@ -106,7 +106,7 @@ The denominator for foundational reading is every child aged 7–14 whose own in
 
 The rule weighs differently from country to country. In Tunisia, nine in ten children reached a story; in Chad and Guinea-Bissau, about half had no story in their language.
 
-| Survey | No story ($%$) | No story in the child's language ($%$) | Foundational reading ($%$) |
+| Survey | No story (%) | No story in the child's language (%) | Foundational reading (%) |
 |------------------|-----------------:|-----------------:|-----------------:|
 | Tunisia 2018 | 9.6 | 0.0 | 66.0 |
 | Zimbabwe 2019 | 31.2 | 2.5 | 44.3 |
