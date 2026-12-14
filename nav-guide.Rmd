@@ -1,5 +1,5 @@
 ---
-title: "MICS Analysis Guide"
+title: "MICS Foundational Learning Data Analysis Guide"
 output:
   html_document:
     theme: null
