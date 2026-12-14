@@ -384,7 +384,7 @@ h1.title,
   <header class="af-nav">
     <a class="af-nav-brand" href="index.html">
       <img src="files/AFLEARN-mark-nav.png" alt="AFLEARN" width="32" height="32">
-      <span>MICS Analysis Guide</span>
+      <span>MICS Foundational Learning Analysis Data Guide</span>
     </a>
     <div class="af-nav-spacer"></div>
     <div class="af-search-wrap">
@@ -413,7 +413,7 @@ h1.title,
 
   <section class="af-hero">
     <div>
-      <h1 class="af-hero-title">MICS Analysis Guide</h1>
+      <h1 class="af-hero-title">MICS Foundational Learning Data Analysis Guide</h1>
       <p class="af-hero-sub">Analysing MICS data in Stata and R</p>
     </div>
     <div class="af-hero-logo">
@@ -431,7 +431,7 @@ h1.title,
         <p class="af-card-details">Choose between UNICEF or IPUMS MICS, download the surveys you need, and seamlessly unpack the UNICEF archive.</p>
       </a>
 
-      <a class="af-card" href="ch-whats-in-data.html" data-category="guide">
+      <a class="af-card" href="c02-whats-in-data.html" data-category="guide">
         <img class="af-card-icon" src="files/icons/ahead-book.svg" alt="" width="40" height="40">
         <h3 class="af-card-title">Understanding MICS6 data</h3>
         <span class="af-card-chip">Guide</span>
@@ -475,22 +475,22 @@ h1.title,
 (function () {
   var destinations = [
     {
-      title: "Getting MICS6 data",
+      title: "Getting MICS data",
       details: "Download UNICEF or IPUMS files and unpack them with run-it.R.",
       href: "c01-download.html",
       category: "Guide",
       keywords: "download data datasets documentation resources mics unicef ipums run-it script zip"
     },
     {
-      title: "Understanding MICS6 data",
+      title: "Understanding MICS data",
       details: "Files, who is in fs, and how FLS is scored.",
       href: "c02-whats-in-data.html",
       category: "Guide",
       keywords: "structure sample survey microdata whats in the data mics files identifiers fs reading numeracy fls"
     },
     {
-      title: "Harmonising MICS6 data",
-      details: "One analysis file, extra UNICEF merges, and the IPUMS attach.",
+      title: "Harmonising MICS data",
+      details: "One analysis AFLEARN file.",
       href: "c03-harmonise.html",
       category: "Guide",
       keywords: "harmonise harmonize merge reading fs foundational learning skills append stata r mics6 ipums unicef crosswalk sample"
