@@ -22,184 +22,253 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-You add a variable that is not in the analysis file: whether the child has a **functional difficulty** (seeing, hearing, walking, learning, ...). You follow the steps of this morning's presentation: find it, recode it so it means the same in every country, merge it, check the merge, and break reading and numeracy down by it. Then you repeat the same steps for a second variable, **child labour**.
+The harmonised file does not have every MICS variable. You add one that is missing: whether the child has a **functional difficulty** (seeing, hearing, walking, learning, ...). You do not open the surveys one by one: you add **one row to the crosswalk**, run the workflow again, and the variable is there for every survey at once. Then you do the same for **child labour**.
 
 | Part | Exercises |
 |---|---|
-| 1. Find the variable | 1.1 |
-| 2. Recode and merge | 2.1 to 2.3 |
-| 3. Reading and numeracy by functional difficulty | 3.1 |
-| 4. The same steps for child labour | 4.1 |
+| 1. The crosswalk | 1.1 |
+| 2. Add a variable | 2.1 to 2.3 |
+| 3. Reading and numeracy by functional difficulty | 3.1 and 3.2 |
+| 4. The same steps for child labour | 4.1 to 4.3 |
 
-You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
+As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The solutions are released after the tutorial. Chunks marked **Keep** hold code you may reuse in your own project.
 
-As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/04_adding_mics_variables.Rmd`. Chunks marked **Keep** hold code you may reuse in your own project.
+## Setup
 
-## Part 1. Find the variable
+Run this chunk first, every time you open the tutorial.
 
-### Exercise 1.1 Which questionnaire, which dataset
+```{r load}
+library(tidyverse)   # tables and charts
+library(haven)       # read_dta(), and the labels of the answers
+library(readxl)      # read_excel(), for the crosswalk
+library(srvyr)       # survey weights and confidence intervals
 
-The child functioning module (CF) is in the questionnaire for children aged 5-17, so its results are in `fs.sav`. MICS sums up the module in one variable, `fsdisability`. **Fill in** your survey, then run the chunk to see its label and answers.
-
-```{r ex-1-1}
-source("scripts/00_setup.R")
-library(srvyr)
-options(survey.lonely.psu = "adjust")
-
-MY_SURVEY <- "____"
-fs <- read_sav(file.path(unicef_dir, MY_SURVEY, "fs.sav"))
-
-attr(fs$fsdisability, "label")
-fs %>% count(code = as_number(fsdisability), label = as_factor(fsdisability))
+options(survey.lonely.psu = "adjust")      # for strata with a single cluster
+# The look of all the charts:
+theme_set(theme_minimal(base_size = 12) + theme(legend.position = "top"))
+dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved here
 ```
 
-**Discuss:** look at a neighbour's country too. In French and Portuguese surveys the labels are in French or Portuguese. What stays the same in every survey: the label or the code?
+## Part 1. The crosswalk
+
+### Exercise 1.1 What is already there?
+
+The crosswalk, `crosswalk/crosswalk.xlsx`, is the list of instructions for the harmonised file. On its sheet `variables`, each row is one variable. Run the chunk to see the list.
+
+```{r ex-1-1}
+variables <- read_excel("crosswalk/crosswalk.xlsx", sheet = "variables")
+variables %>% select(new_name, label, file, mics_name) %>% print(n = 100)
+```
+
+| Column | What it says |
+|---|---|
+| `new_name` | The name in the harmonised file |
+| `label` | What the variable is, in words |
+| `file` | The MICS file it comes from: `fs` (the questionnaire for children aged 5-17), `hh` (the household) or `hl` (the list of household members) |
+| `mics_name` | The name in that MICS file |
+| `exceptions` | Surveys that use another name, such as `SLE_2017=FL29` |
+| `value_labels` | What the codes mean, such as `1=Yes; 2=No` |
+
+**Discuss:** is there already a variable on functional difficulty? Look up `sex` and `has_electricity`: which MICS file does each come from?
 
 > *Your answer:*
 
-## Part 2. Recode and merge
+## Part 2. Add a variable
 
-### Exercise 2.1 Recode so it means the same in every country
+### Exercise 2.1 Add one row
 
-Recode from the code, not the label: 1 = has a functional difficulty, 2 = has none, any other code is missing. **Fill in** the label for code 2: `"No functional difficulty"`.
+The questions on functional difficulty are in the questionnaire for children aged 5-17, so the file is `fs`. MICS sums them up in one variable, `fsdisability`, with the same two codes in every survey: 1 = has a functional difficulty, 2 = has none.
 
-```{r ex-2-1}
-difficulty <- fs %>%
-  transmute(HH1 = as_number(HH1), HH2 = as_number(HH2), LN = as_number(LN),
-            difficulty = case_when(as_number(fsdisability) == 1 ~ "Functional difficulty",
-                                   as_number(fsdisability) == 2 ~ ____),
-            # The order of the groups in tables and charts:
-            difficulty = factor(difficulty, levels = c("No functional difficulty", "Functional difficulty")))
+1. Open `crosswalk/crosswalk.xlsx` in Excel and go to the sheet `variables`.
+2. Go to the first empty row at the bottom, and type this:
 
-count(difficulty, difficulty)
-```
+| new_name | label | file | mics_name | exceptions | value_labels |
+|---|---|---|---|---|---|
+| functional_difficulty | Child has a functional difficulty | fs | fsdisability | *(leave empty)* | 1=Functional difficulty; 2=No functional difficulty |
 
-### Exercise 2.2 The key: is it unique?
+3. Save the file and **close Excel**.
 
-A child is identified by `HH1` (cluster), `HH2` (household) and `LN` (the child's line in the household list). **Check:** both lines must give 0, meaning no key appears twice.
+**Discuss:** in French and Portuguese surveys, the answers have French or Portuguese labels. Why does the crosswalk use the codes (1 and 2), and not the labels?
 
-```{r ex-2-2}
-fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
-my_fls <- fls %>%
-  filter(survey == MY_SURVEY) %>%
-  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)
+> *Your answer:*
 
-anyDuplicated(difficulty[c("HH1", "HH2", "LN")])
-anyDuplicated(my_fls[c("HH1", "HH2", "LN")])
-```
+### Exercise 2.2 Run the workflow again
 
-### Exercise 2.3 Merge and check
+Open `run_all.R` and click **Source**. It reads your new row, takes the variable out of every survey, joins it to the right child, and saves the harmonised file again. With all 19 surveys this takes a few minutes. It is done when the Console says `Added the reading status to data/final/...`.
 
-`left_join()` keeps every child of your file and adds `difficulty`. `relationship = "one-to-one"` stops R if a key appears twice. **Fill in** the key: `"HH1", "HH2", "LN"`.
+### Exercise 2.3 Check it
+
+Read the new file and look for your variable. **Fill in** its name, in quotes.
 
 ```{r ex-2-3}
-rows_before <- nrow(my_fls)
+fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta") %>%
+  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)     # the children who count
 
-my_fls <- my_fls %>%
-  left_join(difficulty, by = c(____), relationship = "one-to-one")
+"____" %in% names(fls)      # must be TRUE
 
-nrow(my_fls) == rows_before
-my_fls %>% filter(in_fls) %>% count(difficulty)
+# The number of children with each answer, in every survey
+fls %>%
+  filter(in_fls) %>%
+  count(survey, functional_difficulty = as_factor(functional_difficulty)) %>%
+  pivot_wider(names_from = functional_difficulty, values_from = n)
 ```
 
-**Check:** the first line is TRUE (no rows added or lost), and almost every child in the FLS universe has a value.
+**Check:** the first line is TRUE. If it is FALSE: did you save the crosswalk, and did `run_all.R` run to the end without an error? Every survey should have children in both groups. A column `NA` or `9` is children without an answer.
 
-**Discuss:** what would go wrong if you merged on `HH1` and `HH2` only?
+**Discuss:** you typed one row and got the variable for every survey. What would you have had to do without the crosswalk?
 
 > *Your answer:*
 
 ## Part 3. Reading and numeracy by functional difficulty
 
-### Exercise 3.1 Disaggregate and chart
+### Exercise 3.1 In your country
 
-The children and the weight stay those of the FLS: `in_fls` and `fsweight`. A file you merge in may have its own weight (`hhweight` in `hh.sav`): do not use it for FLS results. **Fill in** the group: `difficulty`.
+**Fill in** your survey, and the group: `functional_difficulty`. The children and the weight are the same as in the other tutorials.
 
-**Keep:** this table and `chart_by()` work for any group you add. You can copy them into your own project.
+**Keep:** this table and `chart_by()` work for any group. You can copy them into your own project.
 
 ```{r ex-3-1}
-design <- my_fls %>%
+MY_SURVEY <- "____"
+
+design <- fls %>%
+  filter(survey == MY_SURVEY, fsweight > 0) %>%
   as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
 
 by_difficulty <- design %>%
-  filter(in_fls, !is.na(difficulty)) %>%
-  group_by(group = ____) %>%
+  filter(in_fls, functional_difficulty %in% 1:2) %>%
+  group_by(group = as_factor(____)) %>%
   summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
+            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE),
+            children = unweighted(n()))
 by_difficulty
 
 # chart_by() draws any table made like this one. You use it again in Part 4.
 chart_by <- function(table, title) {
   bind_rows(
-    table %>% select(group, percent = Reading, low = Reading_low, upp = Reading_upp) %>% mutate(skill = "Reading"),
-    table %>% select(group, percent = Numeracy, low = Numeracy_low, upp = Numeracy_upp) %>% mutate(skill = "Numeracy")
+    table %>% transmute(group, skill = "Reading", percent = Reading, low = Reading_low, upp = Reading_upp),
+    table %>% transmute(group, skill = "Numeracy", percent = Numeracy, low = Numeracy_low, upp = Numeracy_upp)
   ) %>%
-    mutate(skill = factor(skill, levels = c("Reading", "Numeracy"))) %>%
-    ggplot(aes(x = group, y = percent, fill = group)) +
-    geom_col(width = 0.7) +
-    geom_errorbar(aes(ymin = low, ymax = upp), width = 0.15, colour = "#667085") +
-    geom_text(aes(y = upp, label = paste0(round(percent), "%")), vjust = -0.6, size = 3.4, colour = "#1f2937") +
+    mutate(skill = fct_inorder(skill)) %>%
+    ggplot(aes(x = group, y = percent)) +
+    geom_col(fill = "#0077a3", width = 0.6) +
+    geom_errorbar(aes(ymin = low, ymax = upp), width = 0.15) +
     facet_wrap(~ skill) +
-    scale_fill_manual(values = c("#0077a3", "#f9a01b", "#2e8540", "#7ebdd8", "#145b7d", "#c7d5df"), guide = "none") +
     scale_x_discrete(labels = scales::label_wrap(14)) +
-    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
     labs(title = title, subtitle = paste0(MY_SURVEY, ". Lines: 95% confidence intervals"),
-         x = NULL, y = "% with foundational skills", caption = "Source: MICS6, children aged 7-14. Weighted.") +
-    theme_minimal(base_size = 12) +
-    theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-          plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-          strip.text = element_text(face = "bold", size = 12),
-          panel.grid.major.x = element_blank())
+         x = NULL, y = "% with foundational skills",
+         caption = "Source: MICS6, children aged 7-14. Weighted.")
 }
 
 figure_difficulty <- chart_by(by_difficulty, "Foundational skills by functional difficulty")
 figure_difficulty
-ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_skills_by_difficulty.png")),
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_skills_by_difficulty.png"),
        figure_difficulty, width = 7, height = 4.5, bg = "white")
 ```
 
-**Discuss:** is the gap larger than the confidence intervals? The test was the same for every child: what might that mean for a child with a difficulty seeing or hearing? Write one sentence for a report, with that caveat.
+**Discuss:** do the confidence intervals overlap? The test was the same for every child: what might that mean for a child with a difficulty seeing or hearing? Write one sentence for a report, with that caveat.
+
+> *Your answer:*
+
+### Exercise 3.2 In every country
+
+Because the variable is in the harmonised file, the same table for every country takes a few lines. **Fill in** the group that gives one row for each survey: `survey`.
+
+```{r ex-3-2}
+fls %>%
+  filter(in_fls, functional_difficulty %in% 1:2) %>%
+  group_by(____, difficulty = as_factor(functional_difficulty)) %>%
+  summarise(reading = round(100 * weighted.mean(reading_skill, fsweight), 1), .groups = "drop") %>%
+  pivot_wider(names_from = difficulty, values_from = reading)
+```
+
+**Discuss:** do children with a functional difficulty read less well in every country? Where is the gap largest?
 
 > *Your answer:*
 
 ## Part 4. The same steps for child labour
 
-### Exercise 4.1 Your turn
+### Exercise 4.1 Your turn: write the row
 
-The child labour questions are in `fs.sav` too. `CL1A` to `CL1X` ask whether, in the past week, the child worked on a plot, farm or garden; helped in a family business; produced or sold goods; or did any other work for income (1 = yes, 2 = no). Tunisia 2018 has no child labour module. The chunk follows Parts 2 and 3 in one go. **Fill in** the condition for "Worked": `CL1A %in% 1 | CL1B %in% 1 | CL1C %in% 1 | CL1X %in% 1`.
+The child labour questions are in `fs` too. Four questions ask about the past week, with 1 = yes and 2 = no. Together they say whether the child worked. The official child labour indicator goes further: it also looks at the child's age, the hours and the kind of work.
 
-```{r ex-4-1}
-child_work <- fs %>%
-  transmute(HH1 = as_number(HH1), HH2 = as_number(HH2), LN = as_number(LN),
-            worked = case_when(
-              ____ ~ "Worked in the past week",
-              CL1A %in% 2 & CL1B %in% 2 & CL1C %in% 2 & CL1X %in% 2 ~ "Did not work"),
-            worked = factor(worked, levels = c("Did not work", "Worked in the past week")))
+| MICS name | In the past week, did the child ... |
+|---|---|
+| `CL1A` | work on a plot, farm or garden, or look after animals? |
+| `CL1B` | help in a family business? |
+| `CL1C` | produce or sell goods? |
+| `CL1X` | do any other work for income? |
 
-anyDuplicated(child_work[c("HH1", "HH2", "LN")])                  # must be 0
-my_fls <- my_fls %>%
-  left_join(child_work, by = c("HH1", "HH2", "LN"), relationship = "one-to-one")
-nrow(my_fls) == rows_before                                          # must be TRUE
+You want one variable: did the child do **any** of these? In the crosswalk, `A|B` means "yes if A or B is yes", and you can join as many names as you need. **Fill in** the row:
 
-design <- my_fls %>%
+- `new_name`: child_work
+- `label`: Child worked in the past week
+- `file`: ____
+- `mics_name`: ____
+- `exceptions`: *(leave empty)*
+- `value_labels`: 1=Worked; ____
+
+Then add it to the sheet `variables`, save, close Excel and run `run_all.R` again.
+
+### Exercise 4.2 Check it, and make the table
+
+**Fill in** the group: `child_work`. Tunisia 2018 did not ask these questions: if that is your survey, run `MY_SURVEY <- "TUN_2023"` in the Console first.
+
+```{r ex-4-2}
+fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta") %>%
+  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)
+
+"child_work" %in% names(fls)      # must be TRUE
+
+fls %>%
+  filter(in_fls) %>%
+  count(survey, child_work = as_factor(child_work)) %>%
+  pivot_wider(names_from = child_work, values_from = n)
+
+design <- fls %>%
+  filter(survey == MY_SURVEY, fsweight > 0) %>%
   as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
 
 by_work <- design %>%
-  filter(in_fls, !is.na(worked)) %>%
-  group_by(group = worked) %>%
+  filter(in_fls, child_work %in% 1:2) %>%
+  group_by(group = as_factor(____)) %>%
   summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
+            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE),
+            children = unweighted(n()))
+by_work
 
-figure_work <- chart_by(by_work, "Foundational skills by child labour")
+figure_work <- chart_by(by_work, "Foundational skills by work in the past week")
 figure_work
-ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_skills_by_work.png")),
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_skills_by_work.png"),
        figure_work, width = 7, height = 4.5, bg = "white")
 ```
 
-**Discuss:** does working lower learning, do children who learn less leave for work, or does something else (like poverty) cause both? Write one sentence that describes the pattern without claiming a cause.
+**Check:** Tunisia 2018 has no answers at all (column `NA`). When a survey did not ask a question, the workflow leaves the variable empty and says so in the Console.
+
+### Exercise 4.3 Work, school and wealth
+
+Do working children go to school, and do they come from poorer households? **Fill in** the code for the poorest quintile in `wealth_quintile`: 1.
+
+```{r ex-4-3}
+fls %>%
+  filter(survey == MY_SURVEY, in_fls, child_work %in% 1:2) %>%
+  group_by(child_work = as_factor(child_work)) %>%
+  summarise(in_school        = 100 * weighted.mean(attended_current_year_fs %in% 1, fsweight),
+            poorest_quintile = 100 * weighted.mean(wealth_quintile %in% ____, fsweight),
+            children = n())
+```
+
+**Discuss:** does working lower learning, do children who learn less start to work, or does something else (like poverty) lead to both? Write one sentence that describes the pattern without claiming a cause.
 
 > *Your answer:*
 
 ## Extra: if you finish early, or for your project
 
-- **E.1** Both at once: in Exercise 4.1, use `group_by(group = paste(difficulty, "/", worked))`. Are the children with a functional difficulty who also work furthest behind?
-- **E.2** Through the crosswalk, for every survey at once: add a row to the `variables` sheet of `crosswalk/crosswalk.xlsx` (`new_name` functional_difficulty, `file` fs, `mics_name` fsdisability, `value_labels` 1=Has functional difficulty; 2=Has no functional difficulty) and run `run_all.R` again.
+- **E.1** Both at once: in Exercise 4.2, use `group_by(group = paste(as_factor(functional_difficulty), "/", as_factor(child_work)))`. Are the children with a functional difficulty who also work furthest behind?
+- **E.2** Take a survey out: on the sheet `surveys` of the crosswalk, change `include` from `yes` to `no` for one survey, and run `run_all.R` again. That survey is no longer in the harmonised file. Change it back to `yes` when you are done.
+- **E.3** Find another variable for your project. This lists the variables in your survey's `fs.sav` whose description has a word in it; try `"homework"` or `"book"` (in the language of the survey). The variable needs the same meaning and codes in every survey you use: check the questionnaires. Then add a row to the crosswalk.
+
+```{r extra-3}
+fs <- read_sav(paste0("data/raw/unicef/", MY_SURVEY, "/fs.sav"), n_max = 0)
+descriptions <- map_chr(fs, ~ attr(.x, "label") %||% "")
+descriptions[str_detect(tolower(descriptions), "homework")]
+```

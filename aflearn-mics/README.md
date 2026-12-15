@@ -41,14 +41,13 @@ aflearn-mics/
 ├── crosswalk/
 │   └── crosswalk.xlsx          what to do for each survey
 ├── scripts/                    the workflow, one step per script
-│   ├── 00_setup.R              packages, folders, crosswalk; every script runs it first
+│   ├── 00_setup.R              packages, folders, crosswalk; every script here runs it first
 │   ├── 01_unzip.R              takes fs.sav, hl.sav and hh.sav out of the download
 │   ├── 02_prepare_background.R background variables under one name
 │   ├── 03_prepare_fls.R        the reading stories and numeracy answers in one shape
 │   ├── 04_compute_fls.R        foundational reading and numeracy
 │   └── 05_reading_status.R     the reading status cascade
 ├── tutorials/                  the guided tutorials (Days 2 to 4), one .Rmd each
-│   ├── solutions/              the same tutorials, filled in
 │   └── outputs/                their tables, figures and knitted reports
 ├── project/                    your own project
 │   ├── own_project.R           a start for your own analysis
@@ -63,5 +62,6 @@ aflearn-mics/
 Two rules keep it tidy:
 
 - **Tutorials and your project read `data/final/` and write only to their own `outputs/`.**
+  Each one loads its own packages and data, so you can open and run it on its own.
 - **To add a variable, add a row to the crosswalk and run `run_all.R` again**, rather
   than editing the analysis file.
