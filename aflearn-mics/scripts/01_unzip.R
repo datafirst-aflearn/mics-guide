@@ -64,6 +64,9 @@ for (bulk_zip in list.files(raw_dir, pattern = "^MICS_Datasets.*\\.zip$", full.n
 
 # ── 3. What is there now? ───────────────────────────────────────────
 found <- sapply(surveys$survey, already_unpacked)
+if (!any(found)) {
+  stop("No surveys found. Put MICS_Datasets.zip in data/raw/ first, then run this again.", call. = FALSE)
+}
 message("Unpacked: ", sum(found), " of ", length(found), " surveys")
 if (any(!found)) {
   message("Not found (the next scripts skip them): ", paste(surveys$survey[!found], collapse = ", "))

@@ -1,0 +1,3 @@
+Put the zip you downloaded from mics.unicef.org (MICS_Datasets.zip) in this folder,
+as it is. Then open aflearn-mics.Rproj and run run_all.R.
+See README.md in the aflearn-mics folder for the steps.

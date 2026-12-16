@@ -31,28 +31,37 @@ You build a comparison chart, then check it against the four considerations from
 | 3\. The caveats on the chart | 3.1 |
 | 4\. From notebook to script | 4.1 and 4.2, at the start of your own project |
 
-You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
+As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The solutions are released after the tutorial. Chunks marked **Keep** hold the basics for your own project.
 
-As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/03_comparing_countries.Rmd`. Chunks marked **Keep** hold the basics for your own project.
+## Setup
+
+Run this chunk first, every time you open the tutorial.
+
+```{r load}
+library(tidyverse)   # tables and charts
+library(haven)       # read_dta(), and the labels of the answers
+library(srvyr)       # survey weights and confidence intervals
+
+options(survey.lonely.psu = "adjust")      # for strata with a single cluster
+dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved here
+
+fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+```
 
 ## Part 1. Reading and numeracy side by side
 
 ### Exercise 1.1 Choose your countries
 
-**Fill in** your own survey and four others, for example your neighbours.
+**Fill in** your own survey and four others, for example your neighbours. Leave out Sierra Leone 2017: its numeracy test is scored differently, so we do not use it in this course.
 
 **Keep:** one of the basics for your own project. Part 4 moves it into your script.
 
 ```{r ex-1-1}
-source("scripts/00_setup.R")
-library(srvyr)
-options(survey.lonely.psu = "adjust")
-
-fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
 count(fls, survey)
 
 MY_COUNTRIES <- c("____", "____", "____", "____", "____")
 
+# The country names, from the small table we made with the published figures.
 country_names <- read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
   select(survey, country)
 
@@ -73,7 +82,10 @@ my_fls <- fls %>%
 
 ```{r ex-1-2}
 design <- my_fls %>%
-  as_survey_design(ids = psu_id, strata = stratum, weights = fsweight, nest = TRUE)
+  as_survey_design(ids = psu_id,
+                   strata = stratum,
+                   weights = fsweight,
+                   nest = TRUE)
 
 headline <- design %>%
   filter(in_fls) %>%
@@ -119,31 +131,24 @@ chart
 
 ### Exercise 2.1 Timing in the school year
 
-A child tested at the end of the school year has had almost a year more teaching than a child tested at its start. The chunk takes the interview month of each child from `fs.sav` (FS7M). **Fill in** the month the school year starts in each of your countries (9 = September), from the survey report or the UIS data browser.
+A child tested at the end of the school year has had almost a year more teaching than a child tested at its start. The month of each child's interview is in `interview_month`. **Fill in** the month the school year starts in each of your countries (9 = September), from the survey report or the UIS data browser.
 
 ```{r ex-2-1}
 school_year_start <- tribble(
   ~survey,    ~start_month,
-  "____",     ____,
-  "____",     ____,
-  "____",     ____,
-  "____",     ____,
-  "____",     ____,
+  "____", ____,
+  "____", ____,
+  "____", ____,
+  "____", ____,
+  "____", ____,
 )
 
-interview_month <- map_dfr(MY_COUNTRIES, function(s) {
-  read_sav(file.path(unicef_dir, s, "fs.sav"), col_select = c(HH1, HH2, LN, FS7M)) %>%
-    transmute(survey = s, HH1 = as_number(HH1), HH2 = as_number(HH2), LN = as_number(LN),
-              month = as_number(FS7M))
-})
-
 my_fls <- my_fls %>%
-  left_join(interview_month, by = c("survey", "HH1", "HH2", "LN")) %>%
   left_join(school_year_start, by = "survey") %>%
-  mutate(month_of_school_year = (month - start_month) %% 12 + 1)   # 1 = first month
+  mutate(month_of_school_year = (interview_month - start_month) %% 12 + 1)   # 1 = first month
 
 my_fls %>%
-  filter(in_fls, month %in% 1:12) %>%
+  filter(in_fls, interview_month %in% 1:12) %>%
   count(survey_name, month_of_school_year, wt = fsweight) %>%
   group_by(survey_name) %>%
   mutate(percent = 100 * n / sum(n)) %>%
@@ -222,7 +227,7 @@ my_fls %>%
 
 ### Exercise 2.4 Completion
 
-Of the children aged 7-14 in the FS sample, what share completed the module (FL28 = 1)? **Fill in** the condition: `fl_child_result %in% 1`.
+Of the children aged 7-14 in the FS sample, what share completed the assessment (question FL28 in the questionnaire)? **Fill in** the condition: `fl_child_result %in% 1`.
 
 ```{r ex-2-4}
 my_fls %>%
@@ -248,7 +253,7 @@ chart_final <- chart +
     "____",
     sep = "\n"))
 chart_final
-ggsave(file.path(tutorial_output_dir, "countries_side_by_side.png"), chart_final,
+ggsave("tutorials/outputs/countries_side_by_side.png", chart_final,
        width = 9, height = 5, bg = "white")
 ```
 
@@ -271,7 +276,7 @@ Do this at the start of your own project time. Your project is a script, `projec
 
 1.  Open `project/own_project.R`. It already loads the data.
 2.  Copy the basics into the section `# The basics ----`. They are the chunks with a bold **Keep:** line above them, in this tutorial Exercises 1.1 and 1.2:
-    - From Exercise 1.1, the lines from `MY_COUNTRIES <-` to the end of the chunk. The lines above it load the data, which `own_project.R` already does.
+    - From Exercise 1.1, the whole chunk.
     - From Exercise 1.2, the whole chunk.
 3.  Run the sections one at a time with Ctrl+Alt+T, and look at the results in the Console and the Plots pane.
 4.  **Check:** restart R (Session \> Restart R), then click **Source**. The script runs to the end with no errors.
@@ -281,10 +286,9 @@ Do this at the start of your own project time. Your project is a script, `projec
 Now write one section yourself, without copying a whole chunk. Add a section `# By sex ----` with reading and numeracy for your countries, by sex.
 
 - Hint: start from the `headline` table of Exercise 1.2 and add the child's sex to `group_by()`: `group_by(survey_name, sex = as_factor(sex))`. A table is enough.
-
 From here the script is yours.
 
 ## Extra: if you finish early
 
 - **E.1** The same age: run Exercise 1.2 for 10-year-olds only (`filter(in_fls, age == 10)`). Does the order of the countries change?
-- **E.2** The indicator or the score: compute the average numeracy score of each country, as in Tutorial 1, Exercise 2.1 (leave out Sierra Leone 2017, whose test is shorter). Does the order of the countries change? UNICEF's example is Chad 2019 and Togo 2017: about the same share, different scores.
+- **E.2** The indicator or the score: compute the average numeracy score of each country, as in Tutorial 1, Exercise 2.1. Does the order of the countries change? UNICEF's example is Chad 2019 and Togo 2017: about the same share, different scores.

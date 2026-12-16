@@ -22,62 +22,88 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
+You see how far each child got in the reading assessment, compute foundational reading yourself, find out where children stop, and compare children who are in school, who left school and who never attended.
+
 | Part | Exercises |
 |---|---|
-| 1. Compute and validate reading | 1.1 to 1.4 |
-| 2. By age, grade and wealth | 2.1 |
-| 3. How many words children read | 3.1 |
-| 4. The reading components by group | 4.1 and 4.2 |
+| 1. Compute reading yourself | 1.1 to 1.4 |
+| 2. Reading the words and understanding the story | 2.1 and 2.2 |
+| 3. Where do children stop? | 3.1 and 3.2 |
+| 4. Reading, school and children's lives | 4.1 to 4.4 |
 
-You can use the Visual or the Source editor (the buttons at the top left of this file); results appear below each chunk. Use RStudio 2026.11 or newer: in older versions, Visual mode jumps to the top and can skip chunks until you have typed something in a chunk.
+As this morning: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The solutions are released after the tutorial.
 
-As this morning: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The answers are in `tutorials/solutions/02_reading.Rmd`.
+## Setup
 
-## Part 1. Compute and validate reading
+Run this chunk first, every time you open the tutorial. It is the same as this morning.
 
-### Exercise 1.1 Load the data
+```{r load}
+library(tidyverse)   # tables and charts
+library(haven)       # read_dta(), and the labels of the answers
+library(srvyr)       # survey weights and confidence intervals
+
+options(survey.lonely.psu = "adjust")      # for strata with a single cluster
+# The look of all the charts:
+theme_set(theme_minimal(base_size = 12) + theme(legend.position = "top"))
+dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved here
+
+fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+```
+
+## Part 1. Compute reading yourself
+
+### Exercise 1.1 Choose your country
 
 **Fill in** the same survey as this morning.
 
 ```{r ex-1-1}
-source("scripts/00_setup.R")
-library(srvyr)
-options(survey.lonely.psu = "adjust")
-
-fls <- readRDS(file.path(final_dir, "afr-mics-harmonised-fls-v1.rds"))
-
 MY_SURVEY <- "GHA_2017"
-my_fls <- fls %>% filter(survey == MY_SURVEY)
+my_fls <- fls %>% filter(survey == MY_SURVEY, fsweight > 0)   # weight 0: not part of the results
 ```
 
 ### Exercise 1.2 Who is counted, and how far each child got
 
-Reading counts the same children as numeracy (aged 7-14, FL28 = 1), with no exception. Every child went through the steps of the test: a story in their language, wanting to read, the practice sentence, the story, the questions. `status` is the furthest step each child reached. **Fill in** the age range.
+Reading counts children aged 7-14 who completed the assessment: `fl_child_result` is 1 (question FL28 in the questionnaire). That includes the children who never read a story.
+
+Every child in the reading assessment was offered a story in their language and asked whether they wanted to read it, and then got a practice sentence. Children who passed the practice read the story, and then answered comprehension questions about it. AFLEARN made the variable [`reading_status`](https://datafirst-aflearn.github.io/mics-guide/c03-harmonise.html#c03-status) in the harmonised file: for every child, the furthest step of the reading assessment they reached.
+
+**Fill in** the age range, as `first:last`.
 
 ```{r ex-1-2}
-my_fls <- my_fls %>% mutate(in_reading = age %in% 7:14 & fl_child_result %in% 1)
+my_fls <- my_fls %>%
+  mutate(in_reading = age %in% 7:14 & fl_child_result %in% 1)
 
 my_fls %>%
   filter(in_reading) %>%
-  count(status = as_factor(status), wt = fsweight) %>%
+  count(reading_status = as_factor(reading_status), wt = fsweight) %>%
   mutate(percent = round(100 * n / sum(n), 1))
 ```
 
-**Discuss:** what share of children never read a story? For which reasons? How many had no story in their language?
+**Discuss:** what share of children never read a story? For which reasons? How many had no story in their language (language mismatch)?
 
 > *Your answer:*
 
-### Exercise 1.3 Compute the indicator and check it
+### Exercise 1.3 Compute the indicator
 
-A child has foundational reading skills when, on the same story, they read at least 90% of the words correctly and answered the 3 literal and 2 inferential questions correctly. Either story counts. A child who never read a story counts as 0. **Fill in** the 90% rule for story 2, like story 1.
+A child has foundational reading skills when they do all of this **on the same story**:
+
+1. read at least 90% of the words correctly;
+2. answer the 3 literal questions correctly (the answer is in the story);
+3. answer the 2 inferential questions correctly (the child has to work out the answer).
+
+In some countries children could read two stories, for example one in each language. One good story is enough: it can be story 1 or story 2. A child who never read a story counts as 0.
+
+**Fill in** the 90% rule for each story: the words the child read correctly (`story1_words_correct`) must be at least 0.9 times the number of words in the story (`story1_length`). In R, "at least" is `>=`. Then do the same for story 2.
 
 ```{r ex-1-3}
 my_fls <- my_fls %>%
   mutate(
     story1_ok = story1_words_correct >= 0.9 * story1_length &
-      story1_lit1 %in% 1 & story1_lit2 %in% 1 & story1_lit3 %in% 1 & story1_inf1 %in% 1 & story1_inf2 %in% 1,
+      story1_lit1 %in% 1 & story1_lit2 %in% 1 & story1_lit3 %in% 1 &
+      story1_inf1 %in% 1 & story1_inf2 %in% 1,
     story2_ok = story2_words_correct >= 0.9 * story2_length &
-      story2_lit1 %in% 1 & story2_lit2 %in% 1 & story2_lit3 %in% 1 & story2_inf1 %in% 1 & story2_inf2 %in% 1,
+      story2_lit1 %in% 1 & story2_lit2 %in% 1 & story2_lit3 %in% 1 &
+      story2_inf1 %in% 1 & story2_inf2 %in% 1,
     # %in% TRUE turns NA (no story) into FALSE, so these children count as 0.
     my_reading = if_else(in_reading, as.numeric(story1_ok %in% TRUE | story2_ok %in% TRUE), NA)
   )
@@ -85,163 +111,286 @@ my_fls <- my_fls %>%
 my_fls %>% count(my_reading, reading_skill)
 ```
 
-**Check:** your `my_reading` must agree with the workflow's `reading_skill` for every child.
+**Check:** `reading_skill` is the indicator in the harmonised file. The two must agree for every child: 0 with 0, 1 with 1, NA with NA.
 
-### Exercise 1.4 The share of children, validated against the report
+### Exercise 1.4 The share of children
 
-**Fill in** the weight of the FS questionnaire.
+This time you describe the sample yourself. **Fill in** the variable for the clusters, the strata and the weights. Try it from memory first, then look at Tutorial 1, Exercise 1.5.
 
 ```{r ex-1-4}
 design <- my_fls %>%
-  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+  as_survey_design(ids = psu,
+                   strata = stratum,
+                   weights = fsweight,
+                   nest = TRUE)
 
 design %>%
   filter(in_reading) %>%
   summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
             children = unweighted(n()))
 
+# The figure from your country's survey report (a small table we made).
 read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
-  filter(survey == MY_SURVEY)
+  filter(survey == MY_SURVEY) %>%
+  select(country, year, reading_published, note)
 ```
 
-**Check:** your figure should match `reading_published` (Table LN.4.1) to one decimal, unless the `note` column explains a difference.
+**Check:** your figure should be within 0.1 of `reading_published`, the figure in your country's survey report (Table LN.4.1), unless the `note` explains a difference. If it matches, you did it right.
 
-**Discuss:** children who get no story in their language count as 0. Why does the indicator count them, and not leave them out?
+**Discuss:** children who had no story in their language count as 0. Why does the indicator count them, and not leave them out?
 
 > *Your answer:*
 
-## Part 2. By age, grade and wealth
+## Part 2. Reading the words and understanding the story
 
-### Exercise 2.1 One table per group
+### Exercise 2.1 How many of the words did children read?
 
-The same grade groups as this morning. **Fill in** the group and run the chunk three times: with `as_factor(age)`, with `grade` and with `as_factor(wealth_quintile)`.
+`story1_reading_accuracy` and `story2_reading_accuracy` in the harmonised file give the percentage of each story's words a child read correctly. For children who read two stories, you keep the best one in a new column of `my_fls`, called `accuracy`. `pmax()` takes the larger of the two. **Fill in** the accuracy of story 2.
 
 ```{r ex-2-1}
 my_fls <- my_fls %>%
-  mutate(grade = case_when(
-    attended_current_year_fs %in% 2 | ever_attended %in% 2 ~ "Not in school",
-    level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 1:6 ~ paste("Primary", grade_current_year_fs),
-    level_current_year_fs_h %in% 1:5 ~ "Higher grades",
-    TRUE ~ "Pre-primary or unknown"),
-    grade = factor(grade, levels = c("Not in school", "Pre-primary or unknown",
-                                     paste("Primary", 1:6), "Higher grades")))
+  mutate(accuracy = pmax(story1_reading_accuracy, story2_reading_accuracy, na.rm = TRUE))
 
+# Group the children in bars of 10%: 0-9%, 10-19%, ..., 90-100%.
+bar_width <- 10
+
+accuracy_bars <- my_fls %>%
+  filter(in_reading, !is.na(accuracy)) %>%      # only children who read a story
+  mutate(bar = pmin(floor(accuracy / bar_width) * bar_width, 100 - bar_width)) %>%
+  count(bar, wt = fsweight) %>%
+  mutate(percent = 100 * n / sum(n))
+accuracy_bars
+
+figure_accuracy <- ggplot(accuracy_bars, aes(x = bar + bar_width / 2, y = percent, fill = bar >= 90)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("#0077a3", "#2e8540")) +
+  scale_x_continuous(breaks = seq(0, 100, 10)) +
+  labs(title = "How many of the story's words did children read correctly?",
+       subtitle = paste0(MY_SURVEY, ". Children who read a story. Green: 90% of the words or more"),
+       x = "Words read correctly (%)", y = "Share of children (%)",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+figure_accuracy
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_reading_accuracy.png"),
+       figure_accuracy, width = 7, height = 4.5, bg = "white")
+```
+
+Bars of 10% are our choice, to keep the chart easy to read. Change `bar_width` to 5 and run the chunk again: does the story change, or only the detail?
+
+**Discuss:** are most children who miss the 90% far below it, or close to it?
+
+> *Your answer:*
+
+### Exercise 2.2 Did they understand the story?
+
+Now take only the children who read at least 90% of the words. How many of the 5 questions did they get right? `best_comp_score` in the harmonised file is the number of questions right on the child's best story. **Fill in** the code for yes in `read_correct_90`: 1.
+
+```{r ex-2-2}
+my_fls %>%
+  filter(in_reading, read_correct_90 == 1) %>%
+  count(questions_right = best_comp_score, wt = fsweight) %>%
+  mutate(percent = round(100 * n / sum(n), 1))
+```
+
+**Discuss:** of the children who read the words well, how many also understood the story? Is the main difficulty in your country reading the words or understanding them?
+
+> *Your answer:*
+
+## Part 3. Where do children stop?
+
+### Exercise 3.1 The steps, by grade
+
+To have foundational reading skills, a child must take every step: get to read a story, read 90% of the words, answer the literal questions, and answer the inferential questions. In this exercise you compute the share of children who reach each step, for each grade, to see **at which step and in which grade** children stop.
+
+The first lines make the same `school` and `grade` variables as this morning (Tutorial 1, Exercise 1.3):
+
+| Variable | Groups |
+|---|---|
+| `school` | In school · Left school (attended before, even if only pre-primary, but not this year) · Never attended |
+| `grade` | Not in school · Pre-primary or unknown · Primary 1 to Primary 6 · Higher grades |
+
+"Higher grades" puts Primary 7 and up and secondary together: at ages 7-14 there are few children in each of these grades.
+
+**Fill in** the group: `grade`.
+
+```{r ex-3-1}
+my_fls <- my_fls %>%
+  mutate(
+    school = case_when(
+      attended_current_year_fs %in% 1 ~ "In school",
+      ever_attended %in% 2 ~ "Never attended",
+      attended_current_year_fs %in% 2 ~ "Left school"),
+    school = factor(school, levels = c("In school", "Left school", "Never attended")),
+
+    grade = case_when(
+      school %in% c("Left school", "Never attended") ~ "Not in school",
+      level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 1:6 ~ paste("Primary", grade_current_year_fs),
+      # What is left of 1:5 is Primary 7 and up (some countries have it) and secondary.
+      level_current_year_fs_h %in% 1:5 ~ "Higher grades",
+      TRUE ~ "Pre-primary or unknown"),
+    grade = factor(grade, levels = c("Not in school", "Pre-primary or unknown",
+                                     paste("Primary", 1:6), "Higher grades"))
+  )
+
+# Each step is 1 (yes) or 0 (no), so its average times 100 is a percentage.
+steps <- my_fls %>%
+  filter(in_reading) %>%
+  group_by(group = grade) %>%
+  summarise(read_a_story   = 100 * weighted.mean(!is.na(accuracy), fsweight),
+            words_90       = 100 * weighted.mean(read_correct_90, fsweight),
+            literal        = 100 * weighted.mean(read_literal_correct, fsweight),
+            inferential    = 100 * weighted.mean(read_inferential_correct, fsweight),
+            all_steps      = 100 * weighted.mean(my_reading, fsweight),
+            children = n()) %>%
+  filter(children >= 25)      # fewer than 25 children is too few for a reliable figure
+steps
+```
+
+### Exercise 3.2 Chart the steps
+
+Run the chunk. Each panel is one grade, and the bars are the steps in order: a big drop from one bar to the next is where children stop.
+
+```{r ex-3-2, fig.height = 6}
+step_names <- c(read_a_story = "Read a story", words_90 = "Read 90% of the words",
+                literal = "Literal questions right", inferential = "Inferential questions right",
+                all_steps = "Foundational reading")
+
+figure_steps <- steps %>%
+  select(-children) %>%
+  pivot_longer(-group, names_to = "step", values_to = "percent") %>%
+  mutate(step = factor(step_names[step], levels = step_names)) %>%
+  ggplot(aes(x = percent, y = fct_rev(step), fill = step == "Foundational reading")) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~ group) +
+  scale_fill_manual(values = c("#0077a3", "#2e8540")) +
+  labs(title = "How far do children get in the reading assessment?",
+       subtitle = MY_SURVEY, x = "Share of children (%)", y = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+figure_steps
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_reading_steps.png"),
+       figure_steps, width = 10, height = 6, bg = "white")
+```
+
+**Discuss:** at which step do most children stop: getting to a story, reading the words, or understanding the story? Is it the same step in the lower and the higher grades? What does that suggest for teaching?
+
+> *Your answer:*
+
+**Now try another group.** Two groups can have the same low result for different reasons: one never gets to a story, the other reads the story but does not understand it. Go back to Exercise 3.1, change `grade` to `school`, and run both chunks again. Do children who left school stop at the same step as children who never attended?
+
+> *Your answer:*
+
+## Part 4. Reading, school and children's lives
+
+### Exercise 4.1 By age, by grade and by wealth
+
+Three tables. By age is done for you. **Fill in** the group for the other two: `grade`, and `wealth_quintile`.
+
+```{r ex-4-1}
+# Make the design again, because my_fls now has school and grade.
 design <- my_fls %>%
   as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
 
+# By age
 design %>%
   filter(in_reading) %>%
-  group_by(group = as_factor(wealth_quintile)) %>%
+  group_by(age) %>%
+  summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
+            children = unweighted(n()))
+
+# By grade
+design %>%
+  filter(in_reading) %>%
+  group_by(grade) %>%
+  summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
+            children = unweighted(n()))
+
+# By wealth
+design %>%
+  filter(in_reading) %>%
+  group_by(wealth = as_factor(wealth_quintile)) %>%
+  summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
+            children = unweighted(n()))
+```
+
+**Discuss:**
+
+- Age: at what age can half of the children read? Is there such an age?
+- Grade: these skills are taught in grades 2 and 3. What share of children in Primary 3 have them?
+- Wealth: how large is the gap between the poorest and the richest? Is it larger than for numeracy this morning?
+
+> *Your answer:*
+
+### Exercise 4.2 In school, left school, never attended
+
+Does going to school come with learning to read? And do children who left school still read? **Fill in** the group: `school`.
+
+```{r ex-4-2}
+by_school <- design %>%
+  filter(in_reading, !is.na(school)) %>%
+  group_by(school) %>%
+  summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
+            average_age = survey_mean(age, vartype = NULL),
+            children = unweighted(n())) %>%
+  filter(children >= 25) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 1)))
+by_school
+
+figure_school <- ggplot(by_school, aes(x = school, y = reading)) +
+  geom_col(fill = "#0077a3", width = 0.6) +
+  geom_errorbar(aes(ymin = reading_low, ymax = reading_upp), width = 0.15) +
+  labs(title = "Foundational reading by school participation",
+       subtitle = paste0(MY_SURVEY, ". Lines: 95% confidence intervals"),
+       x = NULL, y = "% with foundational reading skills",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+figure_school
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_reading_by_school.png"),
+       figure_school, width = 7, height = 4.5, bg = "white")
+```
+
+**Discuss:**
+
+- What share of each group can read? If a group is missing, it has fewer than 25 children: look at a neighbour's country too.
+- Children who left school are often older (see `average_age`). Would you expect them to read better or worse than children in school? What do you find?
+- Many children **in** school cannot read either. What does that say about getting children into school as the only solution?
+
+> *Your answer:*
+
+### Exercise 4.3 What did the children who left school reach?
+
+A child's school history matters too. For the children who left: the highest level they attended, and how many of them can read. **Fill in** the filter: `school == "Left school"`.
+
+```{r ex-4-3}
+my_fls %>%
+  filter(in_reading, school == "Left school") %>%
+  group_by(level = as_factor(highest_level_h), highest_grade) %>%
+  summarise(children = n(),
+            can_read = sum(my_reading), .groups = "drop") %>%
+  print(n = 30)
+```
+
+These are numbers of children interviewed, not percentages: most groups are too small for a percentage.
+
+**Discuss:** after which grade do most children leave school? Had they reached the grades where reading is taught (2 and 3)?
+
+> *Your answer:*
+
+### Exercise 4.4 Your own comparison
+
+Choose one more side of children's lives and see whether it goes with reading **among children in school**. **Fill in** one of these: `mother_edu_h` (mother's education), `urban` (urban or rural), `sex`, or `wealth_quintile`.
+
+```{r ex-4-4}
+design %>%
+  filter(in_reading, school == "In school") %>%
+  group_by(group = as_factor(mother_edu_h)) %>%
   summarise(reading = 100 * survey_mean(my_reading, vartype = "ci", proportion = TRUE),
             children = unweighted(n())) %>%
   filter(children >= 25)
 ```
 
-**Discuss:** compare with numeracy this morning. Is the gap between the poorest and the richest larger for reading or for numeracy?
-
-> *Your answer:*
-
-## Part 3. How many words children read
-
-### Exercise 3.1 The share of words read correctly
-
-`story1_reading_accuracy` is the percentage of the story's words a child read correctly. For children who read two stories, keep the better one. The children are grouped in bars of 10%; the green bar is the children who read 90% of the words or more. **Fill in** the accuracy of story 2: `story2_reading_accuracy`.
-
-```{r ex-3-1}
-my_fls <- my_fls %>%
-  mutate(accuracy = pmax(story1_reading_accuracy, story2_reading_accuracy, na.rm = TRUE))
-
-# One bar for every 10%: 0-9%, 10-19%, ..., 90-100%.
-accuracy_bars <- my_fls %>%
-  filter(in_reading, !is.na(accuracy)) %>%
-  mutate(bar = pmin(floor(accuracy / 10) * 10, 90)) %>%
-  count(bar, wt = fsweight) %>%
-  mutate(percent = 100 * n / sum(n))
-accuracy_bars
-
-figure_accuracy <- ggplot(accuracy_bars, aes(x = bar + 5, y = percent, fill = bar == 90)) +
-  geom_col(width = 9.5) +
-  geom_text(aes(label = paste0(round(percent), "%")), vjust = -0.4, size = 3.4, colour = "#1f2937") +
-  scale_x_continuous(breaks = seq(0, 100, 10)) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
-  scale_fill_manual(values = c("#0077a3", "#2e8540"), guide = "none") +
-  labs(title = "How many of the story's words did children read correctly?",
-       subtitle = paste0(MY_SURVEY, ". Children who read a story. Green: 90% of the words or more"),
-       x = "Words read correctly (%)", y = "Share of children (%)", caption = "Source: MICS6, children aged 7-14. Weighted.") +
-  theme_minimal(base_size = 12) +
-  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-        legend.position = "top", legend.title = element_blank(),
-        panel.grid.major.x = element_blank())
-figure_accuracy
-ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_reading_accuracy.png")),
-       figure_accuracy, width = 7, height = 4.5, bg = "white")
-
-# Of the children who read 90% of the words: how many of the 5 questions right?
-my_fls %>%
-  filter(in_reading, read_correct_90 == 1) %>%
-  count(questions_correct = best_comp_score, wt = fsweight) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-```
-
-**Discuss:** are most children who miss the bar far below it or close to it? Of those who read the words well, how many also understood the story? Is the hurdle in your country reading the words or understanding them?
-
-> *Your answer:*
-
-## Part 4. The reading components by group
-
-### Exercise 4.1 The components by grade
-
-The parts of reading, as in the report's Table LN.4.1: read a story, read 90% of the words, the literal questions, the inferential questions, and all of it. **Fill in** the group: `grade`.
-
-```{r ex-4-1}
-components <- my_fls %>%
-  filter(in_reading) %>%
-  mutate(read_a_story = as.numeric(!is.na(accuracy))) %>%
-  group_by(group = grade) %>%
-  summarise(across(c(read_a_story, read_correct_90, read_literal_correct,
-                     read_inferential_correct, my_reading),
-                   ~ 100 * weighted.mean(.x, fsweight, na.rm = TRUE)),
-            children = n()) %>%
-  filter(children >= 25)
-components
-```
-
-### Exercise 4.2 Chart it, and try other groups
-
-Run the chunk. Then go back to Exercise 4.1, try `as_factor(wealth_quintile)`, `as_factor(urban)` or `as_factor(sex)`, and run both chunks again.
-
-```{r ex-4-2, fig.height = 7}
-figure_components <- components %>%
-  select(-children) %>%
-  pivot_longer(-group, names_to = "component", values_to = "percent") %>%
-  mutate(component = factor(component,
-    levels = c("read_a_story", "read_correct_90", "read_literal_correct", "read_inferential_correct", "my_reading"),
-    labels = c("Read a story", "90% of the words", "Literal questions", "Inferential questions", "Foundational reading"))) %>%
-  ggplot(aes(x = component, y = percent, fill = component)) +
-  geom_col(width = 0.8) +
-  geom_text(aes(label = paste0(round(percent), "%")), vjust = -0.4, size = 2.6, colour = "#1f2937") +
-  facet_wrap(~ group) +
-  scale_fill_manual(values = c(c("#dde8ef", "#bcd9e8", "#7ebdd8", "#2f93c0"), "#2e8540")) +
-  scale_y_continuous(limits = c(0, 110), breaks = c(0, 50, 100)) +
-  guides(fill = guide_legend(nrow = 2)) +
-  labs(title = "How far do children get in the reading test?",
-       subtitle = MY_SURVEY, x = NULL, y = "%", caption = "Source: MICS6, children aged 7-14. Weighted.") +
-  theme_minimal(base_size = 12) +
-  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-        legend.position = "top", legend.title = element_blank(),
-        axis.text.x = element_blank(), panel.grid.major.x = element_blank())
-figure_components
-ggsave(file.path(tutorial_output_dir, paste0(MY_SURVEY, "_reading_components.png")),
-       figure_components, width = 10, height = 7, bg = "white")
-```
-
-**Discuss:** where do most children drop out: getting a story, reading the words, or understanding the story? Is that the same in every group? What does it suggest for teaching?
+**Discuss:** these children are all in school, and still there are differences. Put it together with Exercises 4.1 to 4.3 in two or three sentences: which children in your country are least likely to learn to read? Describe what goes together, without claiming a cause.
 
 > *Your answer:*
 
 ## Extra: if you finish early
 
 - **E.1** The share with foundational reading among only the children who read a story (`filter(in_reading, !is.na(accuracy))`), next to the share among all children. Write each as a sentence: what question does each answer?
-- **E.2** Language: run Exercise 4.1 with `as_factor(lang_mismatch)` as the group.
+- **E.2** Language: run Exercise 3.1 with `as_factor(lang_mismatch)` as the group.
