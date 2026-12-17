@@ -22,14 +22,14 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-You compute foundational numeracy yourself, look at what children can and cannot do, and then link it to children's lives: their household's wealth, whether they go to school, and their age.
+First you compute foundational numeracy for your country. Then you unpack it: what is behind that one number? Last, you combine it with school participation and household wealth.
 
 | Part | Exercises |
-|---|---|
-| 1. Compute numeracy yourself | 1.1 to 1.5 |
-| 2. The numeracy score | 2.1 to 2.3 |
-| 3. What children can and cannot do | 3.1 and 3.2 |
-| 4. Wealth, school and numeracy | 4.1 to 4.4 |
+|----|----|
+| 1\. Compute the indicator | 1.1 to 1.4 |
+| 2\. Unpack numeracy: the scores, the four sub-domains and the 21 questions | 2.1 to 2.4 |
+| 3\. Numeracy, school and wealth | 3.1 to 3.5 |
+| Bonus: a regression | B.1 and B.2 |
 
 Run the chunks one at a time, in order: the green arrow at the top right of a chunk, or Ctrl+Shift+Enter.
 
@@ -37,7 +37,7 @@ Run the chunks one at a time, in order: the green arrow at the top right of a ch
 - **Check**: compare your result with the one given.
 - **Discuss**: talk it over with your neighbour, then write your answer under *Your answer*.
 
-Try every exercise yourself first: the solutions are released after the tutorial. Parts 2 and 3 follow UNICEF's [Unpacking foundational numeracy](https://unicef-dapm.shinyapps.io/FLS-Unpacking-Numeracy/): open your country's page there to compare.
+Try every exercise yourself first: the solutions are released after the tutorial. Part 2 follows UNICEF's [Unpacking foundational numeracy](https://unicef-dapm.shinyapps.io/FLS-Unpacking-Numeracy/): open your country's page there to compare.
 
 ## Setup
 
@@ -56,123 +56,83 @@ dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved 
 fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
 ```
 
-## Part 1. Compute numeracy yourself
-
-The harmonised file already has a numeracy indicator. You compute it again from the children's answers, so you know exactly what is behind the number.
+## Part 1. Compute the indicator
 
 ### Exercise 1.1 Choose your country
 
-**Fill in** your survey from the list, for example `"GHA_2017"`. Keep it for this afternoon too. Choose any survey except Sierra Leone 2017: its numeracy test is scored differently, so we leave it out in this course.
+**Fill in** your survey from the list, for example `"GHA_2017"`. You use the same survey this afternoon.
 
 ```{r ex-1-1}
 count(fls, survey)
 
 MY_SURVEY <- "____"
-my_fls <- fls %>% filter(survey == MY_SURVEY, fsweight > 0)   # weight 0: not part of the results
+
+# fsweight is 0 when the interview with the mother or caretaker was not completed.
+my_fls <- fls %>% filter(survey == MY_SURVEY, fsweight > 0)
 ```
 
 ### Exercise 1.2 Who is counted
 
-Numeracy counts children aged 7-14 who completed the assessment. The result of the assessment is in `fl_child_result` (question FL28 in the questionnaire). **Fill in** the age range, as `first:last`.
+Numeracy counts children aged 7-14 who completed the assessment. The result of the child's assessment is in `fl_child_result` (question FL28 in the questionnaire). **Fill in** the youngest and the oldest age.
 
 ```{r ex-1-2}
 my_fls %>%
-  filter(age %in% ____) %>%
-  count(fl_child_result) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-
-# fl27_shift: in Ghana, Gambia and Lesotho, the answers of some children were
-# typed into the wrong questions. They are left out, as in the published reports.
-my_fls <- my_fls %>%
-  mutate(in_numeracy = age %in% 7:14 & fl_child_result %in% 1 & fl27_shift %in% 0)
-
-count(my_fls, in_numeracy)
+  filter(age >= ____, age <= ____) %>%
+  count(result = as_factor(fl_child_result))
 ```
 
-**Discuss:** what proportion of children aged 7-14 did not complete the assessment, and why?
+**Discuss:** what share of the children aged 7-14 did not complete the assessment? Calculate it from the table. What was the main reason?
 
 > *Your answer:*
 
-### Exercise 1.3 Who are these children?
+### Exercise 1.3 Compute the indicator
 
-Before you compute a number, look at the children behind it. The first chunk makes two variables from the questions on school:
+The test has 21 questions in four sub-domains. In the file, 1 means correct.
 
-- `school`: is the child in school this year, did they leave school (attended before, even if only pre-primary, but not this year), or did they never attend? **Fill in** the condition for children who never attended: `ever_attended %in% 2` (2 = No).
-- `grade`: the grade the child attends now. It puts together the level (`level_current_year_fs_h`, where 1 = primary) and the grade within that level (`grade_current_year_fs`).
+| Sub-domain            | Questions | Variables                                |
+|-----------------------|-----------|------------------------------------------|
+| Number reading        | 6         | `number_id_a` to `number_id_f`           |
+| Number discrimination | 5         | `number_disc_a` to `number_disc_e`       |
+| Addition              | 5         | `number_add_a` to `number_add_e`         |
+| Pattern recognition   | 5         | `number_pattern_a` to `number_pattern_e` |
 
-```{r ex-1-3-groups}
-my_fls <- my_fls %>%
+A child has foundational numeracy skills when **all 21** answers are correct. `if_all()` asks: is this true for every one of these columns? The first sub-domain is done for you. **Fill in** the other three, and the value a child gets: 1 with all four sub-domains correct, 0 if not.
+
+```{r ex-1-3}
+check <- my_fls %>%
+  # fl27_shift: in Ghana, Gambia and Lesotho, the answers of some children were typed
+  # into the wrong questions. They are left out, as in the published reports.
+  filter(age >= 7, age <= 14, fl_child_result == 1, fl27_shift == 0) %>%
   mutate(
-    school = case_when(
-      attended_current_year_fs %in% 1 ~ "In school",
-      ____ ~ "Never attended",
-      attended_current_year_fs %in% 2 ~ "Left school"),
-    school = factor(school, levels = c("In school", "Left school", "Never attended")),
-
-    grade = case_when(
-      school %in% c("Left school", "Never attended") ~ "Not in school",
-      level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 1:6 ~ paste("Primary", grade_current_year_fs),
-      # What is left of 1:5 is Primary 7 and up (some countries have it) and secondary.
-      level_current_year_fs_h %in% 1:5 ~ "Higher grades",
-      TRUE ~ "Pre-primary or unknown"),
-    grade = factor(grade, levels = c("Not in school", "Pre-primary or unknown",
-                                     paste("Primary", 1:6), "Higher grades"))
-  )
-```
-
-Now count the children. `wt = fsweight` uses the survey weight, so the percentages describe all children in the country, not only those interviewed. **Fill in** the group: first `school`. Then change it to `grade`, then to `age`, and run the chunk again.
-
-```{r ex-1-3-count}
-my_fls %>%
-  filter(in_numeracy) %>%
-  count(group = ____, wt = fsweight) %>%
-  mutate(percent = round(100 * n / sum(n), 1))
-```
-
-**Discuss:** compare with a neighbour who has another country. Who has more children out of school? The test asks for skills taught in grades 2 and 3: in which grades are most of your children? What do you expect that to do to the numeracy figure?
-
-> *Your answer:*
-
-### Exercise 1.4 Compute the indicator
-
-The test has 21 questions in four tasks. In the file, 1 means correct.
-
-| Task | Questions | Variables |
-|---|---|---|
-| Reading numbers | 6 | `number_id_a` to `number_id_f` |
-| Comparing numbers | 5 | `number_disc_a` to `number_disc_e` |
-| Addition | 5 | `number_add_a` to `number_add_e` |
-| Patterns | 5 | `number_pattern_a` to `number_pattern_e` |
-
-A child has foundational numeracy skills when **all 21** are correct. `if_all()` asks: is this true for every one of these columns? The first task is done for you. **Fill in** the other three.
-
-```{r ex-1-4}
-my_fls <- my_fls %>%
-  mutate(
-    task_id   = if_all(number_id_a:number_id_f, ~ .x %in% 1),
-    task_disc = ____,
-    task_add  = ____,
-    task_patt = ____,
-    # 1 = all four tasks correct, 0 = not, NA = not counted
-    my_numeracy = if_else(in_numeracy, as.numeric(task_id & task_disc & task_add & task_patt), NA)
+    id_correct      = if_all(number_id_a:number_id_f, ~ .x == 1),
+    disc_correct    = if_all(____, ~ .x == 1),
+    add_correct     = if_all(____, ~ .x == 1),
+    pattern_correct = if_all(____, ~ .x == 1),
+    my_numeracy = case_when(
+      id_correct & disc_correct & add_correct & pattern_correct ~ ____,
+      TRUE ~ ____)      # TRUE means: all other children
   )
 
-my_fls %>% count(my_numeracy, numeracy_skill)
+count(check, my_numeracy, numeracy_skill)
 ```
 
-**Check:** `numeracy_skill` is the indicator in the harmonised file. The two must agree for every child: 0 with 0, 1 with 1, NA with NA. If they do, you know how the file computes numeracy.
+*Sierra Leone 2017 only:* this survey counts the first three pattern questions, so 19 in total. Use `number_pattern_a:number_pattern_c` here and in Part 2.
 
-### Exercise 1.5 The share of children
+**Check:** `numeracy_skill` is the indicator in the harmonised file. Every child must have the same value in both columns: 0 with 0, and 1 with 1. If so, you know exactly how the file computes numeracy.
+
+From here on you use `numeracy_skill`. It is empty (`NA`) for every child who is not counted, so `filter(!is.na(numeracy_skill))` keeps exactly the right children.
+
+### Exercise 1.4 The share of children
 
 A survey interviews a sample, so you tell R how the sample was drawn:
 
 - `ids = psu`: children were sampled in clusters (villages, neighbourhoods);
 - `strata = stratum`: clusters were drawn separately in each part of the country;
-- `weights = fsweight`: how many children in the country each child stands for.
+- `weights = fsweight`: the sample weight of the child. Not every child had the same chance of being selected, and some households did not take part. The weight corrects for that, so the results represent the children of the whole country. It is not a number of children: adding up the weights does not give you the population.
 
-With these, R gives the percentage and its confidence interval (`_low` and `_upp`). **Fill in** your indicator.
+With these, R gives the percentage and its confidence interval (`_low` and `_upp`). **Fill in** the indicator.
 
-```{r ex-1-5}
+```{r ex-1-4}
 design <- my_fls %>%
   as_survey_design(ids = psu,
                    strata = stratum,
@@ -180,290 +140,419 @@ design <- my_fls %>%
                    nest = TRUE)
 
 design %>%
-  filter(in_numeracy) %>%
+  filter(!is.na(numeracy_skill)) %>%
   summarise(numeracy = 100 * survey_mean(____, vartype = "ci", proportion = TRUE),
             children = unweighted(n()))
-
-# A small table we made from the survey reports, to check your result.
-read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
-  filter(survey == MY_SURVEY) %>%
-  select(country, year, numeracy_published, note)
 ```
 
-**Check:** your figure should be within 0.1 of `numeracy_published`, the figure in your country's survey report (Table LN.4.2), unless the `note` explains a difference. If it matches, you did it right.
+**Check:** find your country's Survey Findings Report on [mics.unicef.org/surveys](https://mics.unicef.org/surveys) and look up Table LN.4.2, on foundational number skills. Your figure should be the same as the total for children aged 7-14, to one decimal. (Madagascar is 0.3 higher here than in the report.)
 
 **Discuss:** write the result as one sentence for a report, saying who the children are.
 
 > *Your answer:*
 
-## Part 2. The numeracy score
+## Part 2. Unpack numeracy
 
-The indicator only says whether a child got everything right. The score says how far each child got:
+The indicator only says whether a child answered all 21 questions correctly. A child with 20 correct answers counts as 0, just like a child with none. In this part you look behind the indicator.
 
-| Measure | What it tells you | A child with 18 of 21 correct |
-|---|---|---|
-| **Foundational numeracy** (`my_numeracy`) | Did the child get all 21 questions right? | No: counts as 0 |
-| **Score** (`score`) | How many of the 21 questions did the child get right? | 18 |
+### Exercise 2.1 The score
 
-### Exercise 2.1 Make the score
+The score is the number of questions a child answered correctly. The harmonised file has the 21 answers but not the score, so you add it. Then `scores` gives the share of children at each score. **Fill in** the percentage: 100 times `n`, divided by the sum of `n`.
 
-The score counts each child's correct answers. Then `scores` gives the share of children at each score. **Fill in** the percentage: 100 times `n`, divided by the sum of `n`.
-
-```{r ex-2-1}
+```{r ex-2-1-table}
 my_fls <- my_fls %>%
   mutate(score = rowSums(across(number_id_a:number_pattern_e) == 1, na.rm = TRUE))
 
 scores <- my_fls %>%
-  filter(in_numeracy) %>%
-  count(score, wt = fsweight) %>%
+  filter(!is.na(numeracy_skill)) %>%
+  count(score, numeracy_skill, wt = fsweight) %>%      # wt: count with the sample weight
   mutate(percent = ____)
 print(scores, n = 22)
 ```
 
-### Exercise 2.2 Let's build the chart together
+Now build the chart together, one step at a time. Each chunk has the full code of the chart, with one thing added. Look at what changes.
 
-A chart in R is built in layers: you start with the axes and add one thing at a time with `+`. Do each step with the group, and look at what changes.
+**Chart 1.** The data and the axes. **Fill in** what goes along the bottom (`score`) and up the side (`percent`). You get an empty chart.
 
-**Step 1.** The data and the axes. **Fill in** what goes along the bottom (`score`) and up the side (`percent`). You get an empty chart.
-
-```{r ex-2-2-axes}
-chart <- ggplot(scores, aes(x = ____, y = ____))
-chart
+```{r ex-2-1-chart-1}
+chart_1 <- ggplot(scores, aes(x = ____, y = ____))
+chart_1
 ```
 
-**Step 2.** Add the bars.
+**Chart 2.** Add the bars.
 
-```{r ex-2-2-bars}
-chart <- chart + geom_col(fill = "#0077a3")
-chart
+```{r ex-2-1-chart-2}
+chart_2 <- ggplot(scores, aes(x = score, y = percent)) +
+  geom_col()
+chart_2
 ```
 
-**Step 3.** Draw the children with a full score again, in green.
+**Chart 3.** Give the children with foundational numeracy skills their own colour. The first colour is for the other children. **Fill in** a green for the second: a name such as `"darkgreen"`, or a code such as `"#2e8540"`.
 
-```{r ex-2-2-green}
-chart <- chart + geom_col(data = filter(scores, score == 21), fill = "#2e8540")
-chart
+```{r ex-2-1-chart-3}
+chart_3 <- ggplot(scores, aes(x = score, y = percent, fill = numeracy_skill == 1)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("#0077a3", "____"))
+chart_3
 ```
 
-**Step 4.** Add the text. **Fill in** a title that says what the chart shows, then save the chart.
+**Chart 4.** Add the text: the percentage on each bar, a title and the names of the axes. **Fill in** your green again, the title and both axes, then save the chart.
 
-```{r ex-2-2-text}
-chart <- chart +
+```{r ex-2-1-chart-4}
+chart_4 <- ggplot(scores, aes(x = score, y = percent, fill = numeracy_skill == 1)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = round(percent)), vjust = -0.5, size = 3) +
+  scale_fill_manual(values = c("#0077a3", "____")) +
   labs(title = "____",
-       subtitle = paste0(MY_SURVEY, ". Green: all 21 questions correct"),
-       x = "Questions answered correctly", y = "Share of children (%)",
+       subtitle = paste0(MY_SURVEY, ". Green: all questions correct"),
+       x = "____",
+       y = "____",
        caption = "Source: MICS6, children aged 7-14. Weighted.")
-chart
+chart_4
+
 ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_scores.png"),
-       chart, width = 7, height = 4.5, bg = "white")
+       chart_4, width = 8, height = 4.5, bg = "white")
 ```
 
-**Discuss:** put your chart next to your neighbour's. How does the shape differ between your countries? How many children are one or two questions short of a full score? What would you miss if you only had the green bar?
+**Discuss:** put your chart next to your neighbour's. How does the shape differ between your countries? What would you miss if you only had the green bar?
 
 > *Your answer:*
 
-### Exercise 2.3 The learning gap: average or median?
+### Exercise 2.2 The average and the median score
 
-Take only the children who fall short. How far are they from a full score? The **average** adds up all scores and divides by the number of children. The **median** is the child in the middle: half score lower, half score higher. **Fill in** the filter for the children who fall short: `my_numeracy == 0`.
+The **average** adds up all scores and divides by the number of children. The **median** is the child in the middle: half of the children score lower, half score higher.
+
+You make the design again, because `my_fls` now has the score. **Fill in** the clusters, the strata and the weights (look back at Exercise 1.4), and the variable.
+
+```{r ex-2-2}
+design <- my_fls %>%
+  as_survey_design(ids = ____, strata = ____, weights = ____, nest = TRUE)
+
+design %>%
+  filter(!is.na(numeracy_skill)) %>%
+  summarise(average_score = survey_mean(____, vartype = NULL),
+            median_score  = survey_median(____, vartype = NULL))
+```
+
+**Discuss:** are the average and the median different? Look at your chart: which children pull the average down, or up? Which of the two would you report, and why?
+
+> *Your answer:*
+
+### Exercise 2.3 The four sub-domains
+
+For each sub-domain: the share of children who answered every question in it correctly. These results are in the harmonised file too: `number_id_correct`, `number_disc_correct`, `number_add_correct` and `number_patt_correct`. **Fill in** the last three, and the name of the y-axis.
 
 ```{r ex-2-3}
-# Make the design again, because my_fls now has the score.
-design <- my_fls %>%
-  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+subdomains <- my_fls %>%
+  filter(!is.na(numeracy_skill)) %>%
+  summarise(`Number reading`        = 100 * weighted.mean(number_id_correct, fsweight),
+            `Number discrimination` = 100 * weighted.mean(____, fsweight),
+            Addition                = 100 * weighted.mean(____, fsweight),
+            `Pattern recognition`   = 100 * weighted.mean(____, fsweight)) %>%
+  # From one column for each sub-domain to one row for each, which ggplot needs:
+  pivot_longer(everything(), names_to = "subdomain", values_to = "percent") %>%
+  mutate(subdomain = fct_inorder(subdomain))      # keep the order of the test
+subdomains
 
-design %>%
-  filter(in_numeracy, ____) %>%
-  summarise(average_score = survey_mean(score, vartype = NULL),
-            median_score  = survey_median(score, vartype = NULL)) %>%
-  mutate(gap_average = 21 - average_score,
-         gap_median  = 21 - median_score)
+chart_subdomains <- ggplot(subdomains, aes(x = subdomain, y = percent)) +
+  geom_col(fill = "#0077a3", width = 0.7) +
+  geom_text(aes(label = paste0(round(percent), "%")), vjust = -0.5) +
+  labs(title = "Children who answered every question in the sub-domain correctly",
+       subtitle = MY_SURVEY,
+       x = NULL,
+       y = "____",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_subdomains
+
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_subdomains.png"),
+       chart_subdomains, width = 8, height = 4.5, bg = "white")
 ```
 
-**Discuss:** are the average and the median different? Look at your chart: which children pull the average down? Which of the two would you report, and why?
+**Discuss:** in which sub-domain do the fewest children answer every question correctly? Compare that bar with the indicator from Exercise 1.4. Why can the indicator never be higher than the lowest bar?
 
 > *Your answer:*
 
-## Part 3. What children can and cannot do
+### Exercise 2.4 All 21 questions
 
-### Exercise 3.1 The four tasks
+Now look inside the sub-domains, at every question. **Fill in** the code of a correct answer. All other children count as not correct: a wrong answer, no answer, or a question that was not asked because the child had stopped before it.
 
-For each task, the share of children with every question correct: all children, and only the children who fall short. **Fill in** the filter for the children who fall short, as in Exercise 2.3.
-
-```{r ex-3-1}
-tasks <- bind_rows(
-  my_fls %>% filter(in_numeracy) %>% mutate(children = "All children"),
-  my_fls %>% filter(in_numeracy, ____) %>% mutate(children = "Children who fall short")
-) %>%
-  group_by(children) %>%
-  summarise(`Reading numbers`   = 100 * weighted.mean(task_id, fsweight),
-            `Comparing numbers` = 100 * weighted.mean(task_disc, fsweight),
-            Addition            = 100 * weighted.mean(task_add, fsweight),
-            Patterns            = 100 * weighted.mean(task_patt, fsweight))
-tasks
-
-figure_tasks <- tasks %>%
-  pivot_longer(-children, names_to = "task", values_to = "percent") %>%
-  mutate(task = fct_inorder(task)) %>%      # keep the order of the test
-  ggplot(aes(x = task, y = percent, fill = children)) +
-  geom_col(position = "dodge") +
-  scale_fill_manual(values = c("#c7d5df", "#0077a3")) +
-  labs(title = "Which tasks do children master?",
-       subtitle = paste0(MY_SURVEY, ". Share with every question of the task correct"),
-       x = NULL, y = "%", fill = NULL, caption = "Source: MICS6, children aged 7-14. Weighted.")
-figure_tasks
-ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_tasks.png"),
-       figure_tasks, width = 8, height = 4.5, bg = "white")
-```
-
-**Discuss:** which task holds children back most? Write one sentence on what the children who fall short can already do.
-
-> *Your answer:*
-
-### Exercise 3.2 All 21 questions
-
-Now look inside the tasks, at every question, for the children who fall short. An answer is 1 = correct, 2 = wrong, or 3 = no attempt. **Fill in** the code for a correct answer.
-
-```{r ex-3-2, fig.height = 5.5}
+```{r ex-2-4, fig.height = 6}
 questions <- my_fls %>%
-  filter(in_numeracy, my_numeracy == 0) %>%
+  filter(!is.na(numeracy_skill)) %>%
   select(fsweight, number_id_a:number_pattern_e) %>%
-  pivot_longer(-fsweight, names_to = "question", values_to = "answer") %>%
-  mutate(question = fct_inorder(question)) %>%
-  group_by(question) %>%
-  summarise(correct    = 100 * weighted.mean(answer %in% ____, fsweight),
-            no_attempt = 100 * weighted.mean(answer %in% 3, fsweight))
-print(questions, n = 21)
+  pivot_longer(number_id_a:number_pattern_e, names_to = "question", values_to = "answer") %>%
+  mutate(question  = fct_inorder(question),
+         subdomain = str_sub(question, 1, -3),      # the name without the letter at the end
+         correct   = case_when(answer == ____ ~ 1, TRUE ~ 0)) %>%
+  group_by(subdomain, question) %>%
+  summarise(percent = 100 * weighted.mean(correct, fsweight), .groups = "drop")
 
-ggplot(questions, aes(x = correct, y = fct_rev(question))) +
-  geom_col(fill = "#0077a3") +
-  labs(title = "Which questions do children who fall short get right?",
-       subtitle = MY_SURVEY, x = "Correct (%)", y = NULL,
+chart_questions <- ggplot(questions, aes(x = percent, y = fct_rev(question), fill = subdomain)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = paste0(round(percent), "%")), hjust = -0.2, size = 3) +
+  xlim(0, 105) +
+  scale_fill_manual(values = c(number_id = "#145b7d", number_disc = "#2f93c0",
+                               number_add = "#2e8540", number_pattern = "#f9a01b")) +
+  labs(title = "Children who answered each question correctly",
+       subtitle = MY_SURVEY,
+       x = "____",
+       y = NULL,
        caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_questions
 ```
 
-**Discuss:** where does the share drop? Are the last questions of a task harder than the first? Compare with your neighbour: is it the same pattern in both countries, or does your country have its own difficult question?
+**Discuss:** where does the share drop? Are the last questions of a sub-domain harder than the first? Compare with your neighbour: is it the same pattern in both countries, or does your country have its own difficult question?
 
 > *Your answer:*
 
-## Part 4. Wealth, school and numeracy
+## Part 3. Numeracy, school and wealth
 
-Why do some children learn these skills and others not? There is seldom one reason. In this part you follow a chain: **household wealth** is linked to whether a child is **in school**, being in school is linked to **numeracy**, and both change as children grow up.
+Educational disadvantage has more than one side. Household wealth is linked to whether a child is in school, being in school is linked to numeracy, and both change as children grow up. In this part you follow that chain, one link at a time:
 
-### Exercise 4.1 By age and by grade
+1.  wealth and school (Exercise 3.2);
+2.  school and numeracy (3.3);
+3.  wealth and numeracy (3.4);
+4.  all of it, for younger and older children (3.5).
 
-By age is done for you. **Fill in** the group for the second table: `grade`.
+### Exercise 3.1 In school, left school, never attended
 
-```{r ex-4-1}
-# By age
-design %>%
-  filter(in_numeracy) %>%
-  group_by(age) %>%
-  summarise(numeracy = 100 * survey_mean(my_numeracy, vartype = "ci", proportion = TRUE),
-            average_score = survey_mean(score, vartype = NULL),
-            children = unweighted(n()))
+Two questions in the harmonised file tell you about school: did the child **ever attend** (`ever_attended`), and does the child attend **this school year** (`attended_current_year_fs`)? Look at them together first. **Fill in** the second variable.
 
-# By grade
-design %>%
-  filter(in_numeracy) %>%
-  group_by(____) %>%
-  summarise(numeracy = 100 * survey_mean(my_numeracy, vartype = "ci", proportion = TRUE),
-            average_score = survey_mean(score, vartype = NULL),
-            children = unweighted(n()))
-```
-
-Always look at `children`, the number of children interviewed. MICS does not publish a percentage based on fewer than 25 children, because a few children more or less would change it a lot. From here on, `filter(children >= 25)` leaves those groups out.
-
-**Discuss:** these skills are taught in grades 2 and 3. What share of children in Primary 3 have them? And in Primary 6?
-
-> *Your answer:*
-
-### Exercise 4.2 In school, left school, never attended
-
-Compare the three groups of `school`, for younger and for older children. **Fill in** the second group: `school`.
-
-```{r ex-4-2}
-by_school <- my_fls %>%
-  filter(in_numeracy, !is.na(school)) %>%
-  mutate(age_group = if_else(age <= 10, "Age 7-10", "Age 11-14"),
-         age_group = factor(age_group, levels = c("Age 7-10", "Age 11-14"))) %>%
-  group_by(age_group, ____) %>%
-  summarise(average_score = weighted.mean(score, fsweight),
-            numeracy = 100 * weighted.mean(my_numeracy, fsweight),
-            children = n(), .groups = "drop") %>%
-  filter(children >= 25)      # leave out groups that are too small
-by_school
-
-figure_school <- ggplot(by_school, aes(x = age_group, y = average_score, fill = school)) +
-  geom_col(position = position_dodge(preserve = "single")) +
-  scale_fill_manual(values = c("In school" = "#0077a3", "Left school" = "#7ebdd8", "Never attended" = "#f9a01b")) +
-  labs(title = "Numeracy score by school participation",
-       subtitle = MY_SURVEY, x = NULL, y = "Average number of questions right (of 21)", fill = NULL,
-       caption = "Source: MICS6, children aged 7-14. Weighted.")
-figure_school
-ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_by_school.png"),
-       figure_school, width = 7, height = 4.5, bg = "white")
-```
-
-If a group is missing, it has fewer than 25 children. In some countries nearly every child is in school: then discuss this one with a neighbour's chart.
-
-**Discuss:** how far apart are the three groups? Is the difference between children in school and children who never attended larger at ages 7-10 or at ages 11-14? What does that say about what children miss when they are not in school?
-
-> *Your answer:*
-
-### Exercise 4.3 Wealth and school participation
-
-Who is in school? **Fill in** the group: `wealth_quintile`, five groups of the same size, from the poorest to the richest households. `as_factor()` shows the labels (Poorest, Second, ...) and not the codes (1, 2, ...).
-
-```{r ex-4-3}
+```{r ex-3-1-look}
 my_fls %>%
-  filter(in_numeracy, !is.na(school)) %>%
-  group_by(wealth = as_factor(____)) %>%
-  summarise(in_school      = 100 * weighted.mean(school == "In school", fsweight),
-            left_school    = 100 * weighted.mean(school == "Left school", fsweight),
-            never_attended = 100 * weighted.mean(school == "Never attended", fsweight),
-            children = n()) %>%
-  filter(children >= 25)
+  filter(!is.na(numeracy_skill)) %>%
+  count(ever = as_factor(ever_attended), this_year = as_factor(____))
+```
+
+Children who never attended were not asked about this year, so they are `NA` there. If you only use `attended_current_year_fs`, you lose them. So you put the two questions together in one variable with three groups. **Fill in** the code for children who never attended: look at `ever_attended`, where 1 = Yes and 2 = No.
+
+```{r ex-3-1-groups}
+my_fls <- my_fls %>%
+  mutate(
+    school_status = case_when(
+      attended_current_year_fs == 1 ~ "In school",
+      attended_current_year_fs == 2 ~ "Left school",
+      ever_attended == ____ ~ "Never attended"),
+    school_status = factor(school_status, levels = c("In school", "Left school", "Never attended")))
+
+my_fls %>%
+  filter(!is.na(numeracy_skill)) %>%
+  count(school_status, ever = as_factor(ever_attended), this_year = as_factor(attended_current_year_fs))
+```
+
+**Check:** each group has the right answers next to it. "Left school" is every child who attended before but does not attend this year. That includes a few children who only went to early childhood education.
+
+### Exercise 3.2 Wealth and school
+
+Who is in school? `wealth_quintile` puts the households in five groups, from the poorest to the richest. `as_factor()` shows the labels (Poorest, Second, ...) and not the codes (1, 2, ...). **Fill in** the group, and what the colours show.
+
+```{r ex-3-2}
+school_by_wealth <- my_fls %>%
+  filter(!is.na(numeracy_skill), !is.na(school_status)) %>%
+  count(wealth = as_factor(____), school_status, wt = fsweight) %>%
+  group_by(wealth) %>%
+  mutate(percent = 100 * n / sum(n)) %>%
+  ungroup()
+school_by_wealth
+
+chart_school_wealth <- ggplot(school_by_wealth, aes(x = wealth, y = percent, fill = ____)) +
+  geom_col() +
+  # A label only where there is room for it: from 4%
+  geom_text(aes(label = if_else(percent >= 4, paste0(round(percent), "%"), "")),
+            position = position_stack(vjust = 0.5), size = 3.5) +
+  scale_fill_manual(values = c("In school" = "#7ebdd8", "Left school" = "#c7d5df", "Never attended" = "#f9a01b")) +
+  labs(title = "School participation by household wealth",
+       subtitle = MY_SURVEY,
+       x = "Wealth quintile",
+       y = "Share of children (%)",
+       fill = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_school_wealth
 ```
 
 **Discuss:** are the children who are not in school spread over all households, or mostly in the poorest ones? Did they leave school, or did they never start?
 
 > *Your answer:*
 
-### Exercise 4.4 Wealth and numeracy
+### Exercise 3.3 School and numeracy
 
-If wealth only mattered because poorer children are less often in school, the gap between poor and rich would disappear among children who **are** in school. Does it? **Fill in** the condition for the second group: `school == "In school"`.
+**Fill in** the group, and what goes up the side of the chart: the average score.
 
-```{r ex-4-4}
-by_wealth <- bind_rows(
-  my_fls %>% filter(in_numeracy) %>% mutate(who = "All children"),
-  my_fls %>% filter(in_numeracy, ____) %>% mutate(who = "Children in school")
-) %>%
-  group_by(who, wealth = as_factor(wealth_quintile)) %>%
-  summarise(average_score = weighted.mean(score, fsweight),
-            numeracy = 100 * weighted.mean(my_numeracy, fsweight),
-            children = n(), .groups = "drop") %>%
-  filter(children >= 25)
-by_wealth
+```{r ex-3-3}
+numeracy_by_school <- my_fls %>%
+  filter(!is.na(numeracy_skill), !is.na(school_status)) %>%
+  group_by(____) %>%
+  summarise(numeracy      = 100 * weighted.mean(numeracy_skill, fsweight),
+            average_score = weighted.mean(score, fsweight),
+            children      = n()) %>%
+  filter(children >= 25)      # fewer than 25 children is too few for a reliable figure
+numeracy_by_school
 
-figure_wealth <- ggplot(by_wealth, aes(x = wealth, y = average_score, fill = who)) +
-  geom_col(position = "dodge") +
-  scale_fill_manual(values = c("#c7d5df", "#0077a3")) +
-  labs(title = "Numeracy score by household wealth",
-       subtitle = MY_SURVEY, x = "Wealth quintile", y = "Average number of questions right (of 21)", fill = NULL,
+chart_school <- ggplot(numeracy_by_school, aes(x = school_status, y = ____)) +
+  geom_col(fill = "#0077a3", width = 0.6) +
+  geom_text(aes(label = round(average_score, 1)), vjust = -0.5) +
+  labs(title = "Average numeracy score by school participation",
+       subtitle = MY_SURVEY,
+       x = NULL,
+       y = "____",
        caption = "Source: MICS6, children aged 7-14. Weighted.")
-figure_wealth
-ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_by_wealth.png"),
-       figure_wealth, width = 8, height = 4.5, bg = "white")
+chart_school
+
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_by_school.png"),
+       chart_school, width = 7, height = 4.5, bg = "white")
+```
+
+Always look at `children`, the number of children interviewed. MICS does not publish a percentage based on fewer than 25 children, because one or two children more or less would change it a lot. If a group is missing from your chart, it has fewer than 25 children: look at a neighbour's chart too.
+
+**Discuss:** how far apart are the groups? Compare the indicator with the average score: what does the score show that the indicator does not?
+
+> *Your answer:*
+
+### Exercise 3.4 Wealth and numeracy
+
+First all children. **Fill in** the group, the two axes and their names.
+
+```{r ex-3-4-all}
+numeracy_by_wealth <- my_fls %>%
+  filter(!is.na(numeracy_skill)) %>%
+  group_by(wealth = as_factor(____)) %>%
+  summarise(numeracy      = 100 * weighted.mean(numeracy_skill, fsweight),
+            average_score = weighted.mean(score, fsweight),
+            children      = n()) %>%
+  filter(children >= 25)
+numeracy_by_wealth
+
+chart_wealth_1 <- ggplot(numeracy_by_wealth, aes(x = ____, y = ____)) +
+  geom_col(fill = "#0077a3", width = 0.7) +
+  geom_text(aes(label = round(average_score, 1)), vjust = -0.5) +
+  ylim(0, 21) +      # the same axis in both charts, so you can compare them
+  labs(title = "Average numeracy score by household wealth: all children",
+       subtitle = MY_SURVEY,
+       x = "____",
+       y = "____",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_wealth_1
+```
+
+If wealth only mattered because poorer children are less often in school, the gap between the poorest and the richest would disappear among children who **are** in school. Does it? **Fill in** the condition that keeps only the children in school.
+
+```{r ex-3-4-in-school}
+numeracy_by_wealth_in_school <- my_fls %>%
+  filter(!is.na(numeracy_skill), ____) %>%
+  group_by(wealth = as_factor(wealth_quintile)) %>%
+  summarise(numeracy      = 100 * weighted.mean(numeracy_skill, fsweight),
+            average_score = weighted.mean(score, fsweight),
+            children      = n()) %>%
+  filter(children >= 25)
+numeracy_by_wealth_in_school
+
+chart_wealth_2 <- ggplot(numeracy_by_wealth_in_school, aes(x = wealth, y = average_score)) +
+  geom_col(fill = "#0077a3", width = 0.7) +
+  geom_text(aes(label = round(average_score, 1)), vjust = -0.5) +
+  ylim(0, 21) +
+  labs(title = "Average numeracy score by household wealth: children in school",
+       subtitle = MY_SURVEY,
+       x = "Wealth quintile",
+       y = "Questions answered correctly (average)",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_wealth_2
+```
+
+**Discuss:** compare the two charts. Is the gap between the poorest and the richest smaller among children in school? Is there still a gap? What else could explain it?
+
+> *Your answer:*
+
+### Exercise 3.5 Younger and older children
+
+Do the three school groups start close together and move apart as children grow up? **Fill in** the second group, and the three colours you want.
+
+```{r ex-3-5}
+numeracy_by_age <- my_fls %>%
+  filter(!is.na(numeracy_skill), !is.na(school_status)) %>%
+  mutate(age_group = if_else(age <= 10, "Age 7-10", "Age 11-14"),
+         age_group = factor(age_group, levels = c("Age 7-10", "Age 11-14"))) %>%
+  group_by(age_group, ____) %>%
+  summarise(average_score = weighted.mean(score, fsweight),
+            children      = n(), .groups = "drop") %>%
+  filter(children >= 25)
+numeracy_by_age
+
+chart_age <- ggplot(numeracy_by_age, aes(x = age_group, y = average_score, fill = school_status)) +
+  geom_col(position = position_dodge2(width = 0.9, preserve = "single")) +
+  geom_text(aes(label = round(average_score, 1)),
+            position = position_dodge2(width = 0.9, preserve = "single"), vjust = -0.5) +
+  scale_fill_manual(values = c("In school"      = "____",
+                               "Left school"    = "____",
+                               "Never attended" = "____")) +
+  labs(title = "Average numeracy score by age and school participation",
+       subtitle = MY_SURVEY,
+       x = NULL,
+       y = "Questions answered correctly (average)",
+       fill = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_age
+
+ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_numeracy_by_age_and_school.png"),
+       chart_age, width = 8, height = 4.5, bg = "white")
 ```
 
 **Discuss:**
 
-- Is the gap between the poorest and the richest smaller among children in school? Is there still a gap? What else could explain it?
-- Put Exercises 4.1 to 4.4 together in two or three sentences: how are wealth, school and numeracy linked in your country, and how does that change with age? The data show that things go together, not that one causes the other: choose your words with care.
+- Is the difference between children in school and children who never attended larger at ages 7-10 or at ages 11-14? What does that say about what children miss when they are not in school?
+- Put Exercises 3.2 to 3.5 together in two or three sentences: how are wealth, school and numeracy linked in your country, and how does that change with age? The data show that things go together, not that one causes the other: choose your words with care.
+
+> *Your answer:*
+
+## Bonus: a regression
+
+In Part 3 you looked at wealth and school one after the other. A regression looks at them **together**: how different are the scores of richer and poorer children, when you compare children with the same school participation?
+
+### Exercise B.1 Two models
+
+Model 1 has only wealth. Model 2 adds school participation. `score ~ wealth` reads as "explain the score by wealth". **Fill in** the variable to add to Model 2.
+
+```{r ex-b-1}
+design_regression <- my_fls %>%
+  mutate(wealth = as_factor(wealth_quintile)) %>%
+  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE) %>%
+  filter(!is.na(numeracy_skill), !is.na(school_status))
+
+model_1 <- survey::svyglm(score ~ wealth, design = design_regression)
+model_2 <- survey::svyglm(score ~ wealth + ____, design = design_regression)
+
+# tidy() puts the results in a table. estimate: the difference, in questions answered correctly.
+broom::tidy(model_1, conf.int = TRUE) %>% select(term, estimate, conf.low, conf.high)
+broom::tidy(model_2, conf.int = TRUE) %>% select(term, estimate, conf.low, conf.high)
+```
+
+How to read it: every line compares one group with the first group, which has no line of its own. For wealth that is the poorest quintile, for school the children in school. `(Intercept)` is the average score of those first groups.
+
+**Check:** in Model 1, `wealthRichest` is the same gap as in your first chart in Exercise 3.4: the score of the richest minus the score of the poorest. (A small difference is possible: children without information on school are left out here.)
+
+**Discuss:**
+
+- What happens to `wealthRichest` when you add school participation? What does that tell you about the chain from wealth to school to numeracy?
+- School participation is now a **control variable**: you compare children who have the same school participation. Which other variables in the file would you want to control for, and why?
+- Being in school may be one of the ways in which wealth matters. If you control for it, you take that part out. So which model answers "how large is the gap between poor and rich children?", and which one "is there still a gap between children with the same school participation?"
+- Can you now say that wealth **causes** higher numeracy? What is not in the model?
+
+> *Your answer:*
+
+### Exercise B.2 Your own model
+
+Add `age` to Model 2, and one more variable of your choice: for example `as_factor(sex)`, `as_factor(urban)` or `as_factor(mother_edu_h)`. Write the whole chunk yourself.
+
+```{r ex-b-2}
+# Hint: copy the line of model_2, call it model_3, and add your variables with +
+
+
+```
+
+**Discuss:** which differences become smaller, and which stay? Why is age useful in this model?
 
 > *Your answer:*
 
 ## Extra: if you finish early
 
-- **E.1** Run Exercise 4.4 by `as_factor(mother_edu_h)`, the mother's education, in place of wealth. Is the gap larger or smaller?
-- **E.2** How many of the four tasks does each child master? Add `tasks_correct = task_id + task_disc + task_add + task_patt` in `mutate()`, then `count()` it with `wt = fsweight`.
+- **E.1** By grade: these skills are taught in grades 2 and 3. Take the children in primary school with `filter(!is.na(numeracy_skill), level_current_year_fs_h == 1)`, group by `grade_current_year_fs`, and make the table and chart of Exercise 3.3. What share of the children in Grade 3 have foundational numeracy skills? And in Grade 6?
+- **E.2** Run Exercise 3.4 by the mother's education, `as_factor(mother_edu_h)`, in place of wealth. Is the gap larger or smaller?

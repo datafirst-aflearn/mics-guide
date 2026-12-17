@@ -5,7 +5,8 @@
 # The zip holds the aflearn-mics/ folder without any data or outputs:
 # participants download the MICS surveys with their own UNICEF account.
 # It also leaves out what is for facilitators: the solutions (released after
-# each tutorial and the pre-course session), their README, and review comments.
+# each tutorial) and review comments. The pre-course is not in the zip either:
+# it has its own folder, precourse/, and is sent by email.
 
 if (!dir.exists("aflearn-mics")) stop("Run this script from the mics-guide project root.")
 
@@ -15,7 +16,7 @@ dir.create(build, recursive = TRUE)
 # Everything in aflearn-mics/ except data, outputs, solutions, review comments
 # and RStudio's own files.
 files <- list.files("aflearn-mics", recursive = TRUE, all.files = TRUE)
-skip <- grepl("^data/|(^|/)outputs/|(^|/)solutions?/|(^|/)review/|^precourse/README\\.md$|^\\.Rproj\\.user/|\\.Rhistory$|(^|/)~\\$|\\.html$|_files/|Rplots\\.pdf$", files)
+skip <- grepl("^data/|(^|/)outputs/|(^|/)solutions?/|(^|/)review/|^\\.Rproj\\.user/|\\.Rhistory$|(^|/)~\\$|\\.html$|_files/|Rplots\\.pdf$", files)
 for (f in files[!skip]) {
   dir.create(file.path(build, dirname(f)), recursive = TRUE, showWarnings = FALSE)
   file.copy(file.path("aflearn-mics", f), file.path(build, f))
