@@ -12,7 +12,7 @@ Pooling surveys assumes that a variable means the same thing in every one of the
 
 ### The same question under a different name
 
-Most variables keep their MICS name in every survey, but not all. Of the 61 source variables in the [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx), 11 have another name in at least one survey. Sierra Leone 2017 has no `FL28`. The result of the child's interview, which decides who enters the foundational learning indicators, is in `FL29`. Code written for `FL28` fails here, and you notice. A harmonised file that fills the gap with missing values drops Sierra Leone from every foundational learning estimate.
+Most variables keep their MICS name in every survey, but not all. Of the 62 source variables in the [crosswalk](https://github.com/datafirst-aflearn/mics-guide/blob/main/aflearn-mics/crosswalk/crosswalk.xlsx), 11 have another name in at least one survey. Sierra Leone 2017 has no `FL28`. The result of the child's interview, which decides who enters the foundational learning indicators, is in `FL29`. Code written for `FL28` fails here, and you notice. A harmonised file that fills the gap with missing values drops Sierra Leone from every foundational learning estimate.
 
 ### A different question under the same name
 

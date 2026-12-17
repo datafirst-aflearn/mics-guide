@@ -1,0 +1,295 @@
+---
+title: "Pre-course R session: worked solutions"
+output:
+  word_document:
+    reference_docx: "../Before the course - getting started with R - v2.docx"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, comment = "", error = FALSE,
+                      fig.width = 5, fig.height = 3, dpi = 200)
+```
+
+These are the solutions to Parts B and C of *Before the course: getting started with R*, with every line explained. We work through them together in the pre-course R session; you get this document afterwards, to look things up.
+
+Each step has the **code**, the **result**, **what each line does**, and **where it often goes wrong**. There is often more than one right way to write code. If yours looks different but gives the same result for the right reason, it is fine.
+
+## Part B. The basics: pipe, table, chart
+
+### B1 and B2. A folder and a script
+
+**Why a project?** When you open a project, RStudio works in that folder, so R knows where your files are. In the course you open `aflearn-mics.Rproj` in the same way.
+
+**Why a script and not the Console?** What you type in the Console is gone when you close RStudio. A script is saved: you can run it again, fix one line, or send it to a colleague.
+
+- Run one step: put the cursor on it and press Ctrl+Enter (Cmd+Return on a Mac).
+- A line that starts with `#` is a comment. R skips it. Use comments to write down what a step is for.
+
+### B3. Load the packages and make the data
+
+```{r b3}
+library(tidyverse)   # loads dplyr (tables) and ggplot2 (charts)
+
+children <- tribble(
+  ~child, ~country,    ~grade, ~score,
+  1,      "Country A", 6,      20,
+  2,      "Country B", 3,      9,
+  3,      "Country A", 3,      0,
+  4,      "Country B", 6,      12,
+  5,      "Country A", 3,      19,
+  6,      "Country B", 3,      7,
+  7,      "Country A", 6,      1,
+  8,      "Country B", 6,      13,
+  9,      "Country A", 3,      2,
+  10,     "Country B", 3,      11,
+  11,     "Country A", 6,      18,
+  12,     "Country B", 6,      8
+)
+```
+
+**What each line does**
+
+- `library(tidyverse)` makes the functions of the package available. You install a package once, but load it every time you start R.
+- `children <- ...` saves the table under the name `children`. Read the arrow `<-` as "is now". The name appears in the Environment pane, top right.
+- `tribble()` types in a table by hand. The names with `~` are the columns.
+
+**Where it often goes wrong**
+
+- `could not find function "%>%"` or `"tribble"`: you did not run `library(tidyverse)` yet.
+- `there is no package called 'tidyverse'`: the package is not installed. Go back to Step A4.
+- The Console shows `+` and not `>`: R is waiting for the rest of your code, often a missing `)` or `"`. Press Esc and run the whole step again.
+
+### B4. Look at the data
+
+```{r b4}
+nrow(children)
+```
+
+**Question 1:** there are **12** children.
+
+**What it does:** `nrow()` counts the rows. Each row is one child, so the number of rows is the number of children. Always ask first what one row is. In the course's data it is one child too, but MICS also has files with one row per household.
+
+**Another way to look:** type the name of the table. R shows the rows (of a long table only the first 10) and the type of each column: `<dbl>` is a number, `<chr>` is text.
+
+```{r b4-look}
+children
+```
+
+**Where it often goes wrong:** capitals matter. If you type `Children`, R says `object 'Children' not found`, because the table is called `children`.
+
+### B5. Keep some rows: `filter()`
+
+```{r b5}
+good_readers <- filter(children, score >= 18)
+nrow(good_readers)
+```
+
+**Question 2:** **3** children have a score of at least 18.
+
+**What each line does**
+
+- `filter()` keeps the rows where the condition is true. The first part is the table, the second is the condition.
+- `>=` means "at least". The result is saved as `good_readers`; `children` itself does not change.
+- `nrow()` counts the rows that are left.
+
+**Conditions you will use a lot**
+
+| Code | Meaning |
+|:---------------------|:--------------------------------|
+| `grade == 3` | is equal to 3 (two equals signs) |
+| `grade != 3` | is not equal to 3 |
+| `score > 18` | more than 18, so 18 itself is out |
+| `score >= 18` | 18 or more |
+| `grade == 3, country == "Country A"` | both are true |
+
+**Where it often goes wrong:** with `>` you get 2, not 3. The code runs without an error, but the child with a score of exactly 18 is gone. When you read "at least", write `>=`.
+
+### B6. Put steps in a row: the pipe and `arrange()`
+
+```{r b6}
+children %>%
+  filter(grade == 3) %>%
+  arrange(desc(score))
+```
+
+**Question 3:** child **5**, with a score of 19.
+
+**What each line does.** Read `%>%` as "and then":
+
+1. Start from `children`, *and then*
+2. keep the children in Grade 3, *and then*
+3. sort them by score. `desc()` is short for descending: from high to low.
+
+**Why the pipe?** Without it you write the same thing from the inside out, which is hard to read:
+
+```{r b6-inside-out, eval=FALSE}
+arrange(filter(children, grade == 3), desc(score))
+```
+
+With the pipe you do not write the table inside `filter()` any more: the pipe passes it on. So `filter(children, grade == 3)` and `children %>% filter(grade == 3)` do the same.
+
+**Where it often goes wrong**
+
+- The pipe goes at the **end** of a line, not at the start of the next one. Otherwise R thinks you are done after the first line.
+- A pipe after the **last** line makes R wait for more (the Console shows `+`).
+- You may also see `|>`. For what we do, it works in the same way.
+
+**Tip:** does a long pipe not do what you want? Run it one step at a time: first only `children %>% filter(grade == 3)`, look at the result, then add the next line.
+
+### B7. One table by group: `group_by()` and `summarise()`
+
+```{r b7}
+averages <- children %>%
+  group_by(country) %>%
+  summarise(children = n(), average = mean(score))
+
+averages
+```
+
+**Question 4:** **10** in Country A and **10** in Country B. The same average: keep this in mind for Step C3.
+
+**What each line does**
+
+- `group_by(country)` splits the table into groups, one for each country. You do not see anything change yet.
+- `summarise()` makes one row for each group. You choose the names of the new columns: `children` and `average`.
+- `n()` counts the rows in the group. `mean()` gives the average.
+- `averages <-` saves the table, so you can use it in the chart. The second line, `averages`, shows it.
+
+**Check it by hand.** Country A has the scores 20, 0, 19, 1, 2 and 18: together 60, divided by 6 children is 10.
+
+**Where it often goes wrong**
+
+- Without `group_by()` you get one row, for all 12 children together. The average is 10 here too, but you cannot see the countries.
+- Nothing shows up? If you save a table with `<-`, R does not print it. Type its name.
+
+**In the course:** MICS is a sample, and each child has a weight. So we use *weighted* averages there. The idea stays the same: groups first, then one number for each group.
+
+### B8. A chart with your name on it: `ggplot()`
+
+```{r b8}
+ggplot(averages, aes(x = country, y = average)) +
+  geom_col() +
+  labs(title = "Average reading score - Firstname Lastname")
+```
+
+**What each line does**
+
+- `ggplot(averages, aes(...))` says which table to use, and what goes where: the country on the horizontal axis (x), the average on the vertical axis (y).
+- `geom_col()` draws the bars.
+- `labs()` adds the title. It can also change the names of the axes, for example `labs(y = "Average score")`.
+
+**Build it up.** Run only the first line, without the `+`: you see empty axes. Add `geom_col()`: the bars appear. Add `labs()`: the title appears. All charts in the course are built this way, one layer at a time.
+
+**Where it often goes wrong**
+
+- Steps of a table are joined with `%>%`, layers of a chart with `+`. If you mix them up, R gives an error that asks whether you used `%>%` instead of `+`.
+- The `+` goes at the end of the line, just like the pipe.
+- Names of columns have no quotes (`country`); your own text does (`"Average reading score"`).
+
+## Part C. Check the code and the conclusion
+
+### C1. Find the mistake
+
+The code gives this error:
+
+```{r c1-error, error=TRUE}
+children %>% filter(grade = 3)
+```
+
+**Question 5:** there is one equals sign where there should be two. The correct version:
+
+```{r c1}
+children %>% filter(grade == 3)
+```
+
+**Why?** In R, `==` asks a question: is the grade equal to 3? One `=` gives something a name or a value, as in `summarise(average = mean(score))`. `filter()` needs a question.
+
+**How to read an error.** Do not panic, and do not skip it. Most errors tell you *where* it went wrong (here: in `filter()`) and *what* R expected. Here R even suggests the solution. If you do not understand a message, copy it into a web search.
+
+### C2. Make it simpler
+
+The long version:
+
+```{r c2-long}
+country_a <- filter(children, country == "Country A")
+country_a_by_grade <- group_by(country_a, grade)
+summarise(country_a_by_grade, average = mean(score))
+```
+
+The same as one pipe:
+
+```{r c2}
+children %>%
+  filter(country == "Country A") %>%
+  group_by(grade) %>%
+  summarise(average = mean(score))
+```
+
+**Is it the same?** Yes: 7 in Grade 3 and 13 in Grade 6, both times. Whenever you rewrite code, compare the result with the old one before you go on.
+
+**Why is the pipe better here?** You do not have to invent names for tables you use only once, and you read the steps in the order they happen. The long version is not wrong. Saving a step is useful when you need it again later, as with `averages` in Step B8.
+
+### C3. What does the average tell you?
+
+The colleague says: "The average score is the same, so children in both countries read equally well." First the table, with the lowest and the highest score:
+
+```{r c3}
+children %>%
+  group_by(country) %>%
+  summarise(average = mean(score), lowest = min(score), highest = max(score))
+```
+
+Then the chart, with one dot for each child:
+
+```{r c3-chart}
+ggplot(children, aes(x = country, y = score)) +
+  geom_point(size = 3) +
+  labs(title = "Reading score of each child", x = NULL, y = "Score (0 to 20)")
+```
+
+**Question 6:** **no, they do not read equally well.** For example: "The average is 10 in both countries. But in Country A half of the children read almost nothing and the other half read almost everything, while in Country B all children are around the average. The average hides that difference."
+
+**What do you see?**
+
+- **Country A:** three children score 0 to 2 and three score 18 to 20. *No child* scores near the average of 10.
+- **Country B:** all children score between 7 and 13. Here the average describes the children well.
+
+**What does it mean?** Two countries with the same average can need something different. In Country A you would ask who the children are who cannot read yet, and why they are left behind. In Country B all children read some words, but none of them reads well enough yet.
+
+**Another way to look.** In Step B5 you counted the children with a score of at least 18. Now as a percentage, for each country:
+
+```{r c3-percent}
+children %>%
+  group_by(country) %>%
+  summarise(percent_good_readers = mean(score >= 18) * 100)
+```
+
+`score >= 18` is true or false for each child. R counts true as 1 and false as 0, so the average is the share of children for whom it is true. The averages were the same, but now the countries are far apart: 50% and 0%. The MICS reading and numeracy results in the course are percentages like this one: how many children out of 100 have the skill.
+
+**Is it fair to compare the two countries?** Always check who is in each group:
+
+```{r c3-fair}
+children %>% count(country, grade)
+```
+
+Both countries have three children in Grade 3 and three in Grade 6, so grade does not explain the difference. If one country had mostly older children, the comparison would not be fair. And these are made-up data: with six real children you could not say anything about a country.
+
+**In the course** you compare countries and groups of children. Ask these questions each time:
+
+1. **What is behind the average?** Are all children close to it, or are some far below and others far above?
+2. **Who is in each group?** Are they the same age or in the same grade?
+3. **How many children** is each number based on?
+
+## What to remember
+
+| You want to | Use |
+|:-----------------------------|:----------------------------|
+| put steps in a row | `%>%` |
+| keep some rows | `filter()` |
+| sort rows | `arrange()`, `arrange(desc())` |
+| make one number for each group | `group_by()` and `summarise()` |
+| count rows | `nrow()`, or `n()` inside `summarise()` |
+| see how far apart the values are | `min()` and `max()` inside `summarise()` |
+| draw bars, or one dot for each child | `ggplot()` + `geom_col()` or `geom_point()` |
+
+In the tutorials you use the same functions with MICS data. You do not need to know them by heart: keep this document next to you.

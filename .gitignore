@@ -22,7 +22,11 @@ data/MICS_Datasets/
 # Survey data never goes on GitHub. Participants download the MICS files
 # themselves (see aflearn-mics/README.md); everything the scripts make
 # from them stays on their own computer.
-aflearn-mics/data/
+aflearn-mics/data/*
+# Only the empty data/raw/ folder is in the repo, with a note on what goes in it.
+!aflearn-mics/data/raw/
+aflearn-mics/data/raw/*
+!aflearn-mics/data/raw/PUT_MICS_DATASETS_ZIP_HERE.txt
 aflearn-mics/**/outputs/
 # Knitted tutorials and projects show results from the data.
 aflearn-mics/**/*.html

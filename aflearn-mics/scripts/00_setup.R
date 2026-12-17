@@ -2,6 +2,8 @@
 # 00_setup.R
 # Loads the packages, sets the folder paths and reads the crosswalk.
 # Every other script runs this one first, so you never need setwd().
+# This is only for the workflow in scripts/. The tutorials and your own
+# project do not use it: they load what they need themselves.
 
 #-------------------------------------------------------------------
 
@@ -21,11 +23,8 @@ crosswalk_dir    = "crosswalk"
 unicef_dir       = "data/raw/unicef" 
 intermediate_dir = "data/intermediate"  # prepared files (02, 03)
 final_dir        = "data/final"         # the analysis file (04)
-tutorial_output_dir = "tutorials/outputs" # tables and figures from the tutorials
-project_output_dir  = "project/outputs"   # tables and figures from your own project
 
-for (folder in c(unicef_dir, intermediate_dir, final_dir, crosswalk_dir,
-                 tutorial_output_dir, project_output_dir)) {
+for (folder in c(unicef_dir, intermediate_dir, final_dir, crosswalk_dir)) {
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
 }
 
