@@ -22,32 +22,35 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-The harmonised file does not have every MICS variable. You add one that is missing: whether the child has a **functional difficulty** (seeing, hearing, walking, learning, ...). You do not open the surveys one by one: you add **one row to the crosswalk**, run the workflow again, and the variable is there for every survey at once. Then you do the same for **child labour**.
+The harmonised file does not have every MICS variable. You add one that is missing: whether the child has a **functional difficulty** (seeing, hearing, walking, learning, ...). You do not open the surveys one by one: you add **one row to the crosswalk**, run the workflow again, and the variable is there for every survey at once. Then you design your own chart, with the help of AI, and do it all again by yourself for **child labour**.
 
 | Part | Exercises |
-|---|---|
-| 1. The crosswalk | 1.1 |
-| 2. Add a variable | 2.1 to 2.3 |
-| 3. Reading and numeracy by functional difficulty | 3.1 and 3.2 |
-| 4. The same steps for child labour | 4.1 to 4.3 |
+|----|----|
+| 1\. The crosswalk | 1.1 |
+| 2\. Add a variable | 2.1 to 2.3 |
+| 3\. From a drawing to a chart, with the help of AI | 3.1 to 3.4 |
+| 4\. On your own: child labour | 4.1 to 4.4 |
 
-As before: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The solutions are released after the tutorial. Chunks marked **Keep** hold code you may reuse in your own project.
+This is the last tutorial before your own project, so there are fewer blanks and more empty chunks. Use your earlier tutorials: most of the code you need is already there. The solutions are released after the tutorial. Chunks marked **Keep** hold code you may reuse in your own project.
 
 ## Setup
 
 Run this chunk first, every time you open the tutorial.
 
 ```{r load}
-library(tidyverse)   # tables and charts
-library(haven)       # read_dta(), and the labels of the answers
+# Load tidyverse, haven and srvyr, as in the other tutorials.
+
+
+
 library(readxl)      # read_excel(), for the crosswalk
-library(srvyr)       # survey weights and confidence intervals
 
 options(survey.lonely.psu = "adjust")      # for strata with a single cluster
 # The look of all the charts:
 theme_set(theme_minimal(base_size = 12) + theme(legend.position = "top"))
 dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved here
 ```
+
+You load the harmonised file in Exercise 2.3, after you have added the variable.
 
 ## Part 1. The crosswalk
 
@@ -61,7 +64,7 @@ variables %>% select(new_name, label, file, mics_name) %>% print(n = 100)
 ```
 
 | Column | What it says |
-|---|---|
+|----|----|
 | `new_name` | The name in the harmonised file |
 | `label` | What the variable is, in words |
 | `file` | The MICS file it comes from: `fs` (the questionnaire for children aged 5-17), `hh` (the household) or `hl` (the list of household members) |
@@ -79,14 +82,14 @@ variables %>% select(new_name, label, file, mics_name) %>% print(n = 100)
 
 The questions on functional difficulty are in the questionnaire for children aged 5-17, so the file is `fs`. MICS sums them up in one variable, `fsdisability`, with the same two codes in every survey: 1 = has a functional difficulty, 2 = has none.
 
-1. Open `crosswalk/crosswalk.xlsx` in Excel and go to the sheet `variables`.
-2. Go to the first empty row at the bottom, and type this:
+1.  Open `crosswalk/crosswalk.xlsx` in Excel and go to the sheet `variables`.
+2.  Go to the first empty row at the bottom, and type this:
 
 | new_name | label | file | mics_name | exceptions | value_labels |
-|---|---|---|---|---|---|
+|----|----|----|----|----|----|
 | functional_difficulty | Child has a functional difficulty | fs | fsdisability | *(leave empty)* | 1=Functional difficulty; 2=No functional difficulty |
 
-3. Save the file and **close Excel**.
+3.  Save the file and **close Excel**.
 
 **Discuss:** in French and Portuguese surveys, the answers have French or Portuguese labels. Why does the crosswalk use the codes (1 and 2), and not the labels?
 
@@ -98,19 +101,19 @@ Open `run_all.R` and click **Source**. It reads your new row, takes the variable
 
 ### Exercise 2.3 Check it
 
-Read the new file and look for your variable. **Fill in** its name, in quotes.
+Load the new file and look for your variable. **Write** the line that loads it, and **fill in** the name of your variable: first in quotes, then without.
 
 ```{r ex-2-3}
-fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta") %>%
-  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)     # the children who count
+# Load the harmonised file and call it fls.
 
-"____" %in% names(fls)      # must be TRUE
+
+"____" %in% names(fls)      # is this name in the list of names? Must be TRUE
 
 # The number of children with each answer, in every survey
 fls %>%
-  filter(in_fls) %>%
-  count(survey, functional_difficulty = as_factor(functional_difficulty)) %>%
-  pivot_wider(names_from = functional_difficulty, values_from = n)
+  filter(!is.na(reading_skill)) %>%      # children aged 7-14 who completed the assessment
+  count(survey, answer = as_factor(____)) %>%
+  pivot_wider(names_from = answer, values_from = n)
 ```
 
 **Check:** the first line is TRUE. If it is FALSE: did you save the crosswalk, and did `run_all.R` run to the end without an error? Every survey should have children in both groups. A column `NA` or `9` is children without an answer.
@@ -119,155 +122,213 @@ fls %>%
 
 > *Your answer:*
 
-## Part 3. Reading and numeracy by functional difficulty
+## Part 3. From a drawing to a chart, with the help of AI
 
-### Exercise 3.1 In your country
+Until now you wrote the code of your charts yourself. Today many people ask an AI tool to write it. That saves time, but the AI does not know what you want to show, and it can make mistakes that look right. So you need to do two things yourself: **know what you want to make**, and **check what you get**. You practise both here, in four steps: a table, a drawing, a prompt, a check.
 
-**Fill in** your survey, and the group: `functional_difficulty`. The children and the weight are the same as in the other tutorials.
+### Exercise 3.1 The table
 
-**Keep:** this table and `chart_by()` work for any group. You can copy them into your own project.
+**Fill in** your survey, the group and the two indicators. The design gives you the confidence intervals: the columns that end in `_low` and `_upp`. In this variable, 9 means "no answer".
+
+**Keep:** this table works for any group. You can copy it into your own project.
 
 ```{r ex-3-1}
 MY_SURVEY <- "____"
 
 design <- fls %>%
   filter(survey == MY_SURVEY, fsweight > 0) %>%
-  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
+  as_survey_design(ids = ____, strata = ____, weights = ____, nest = TRUE)
 
 by_difficulty <- design %>%
-  filter(in_fls, functional_difficulty %in% 1:2) %>%
-  group_by(group = as_factor(____)) %>%
-  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE),
+  filter(!is.na(reading_skill), functional_difficulty < 9) %>%
+  group_by(difficulty = as_factor(____)) %>%
+  summarise(reading  = 100 * survey_mean(____, vartype = "ci", proportion = TRUE),
+            # na.rm: in Ghana, Gambia and Lesotho some children have a reading but no numeracy result
+            numeracy = 100 * survey_mean(____, vartype = "ci", proportion = TRUE, na.rm = TRUE),
             children = unweighted(n()))
 by_difficulty
-
-# chart_by() draws any table made like this one. You use it again in Part 4.
-chart_by <- function(table, title) {
-  bind_rows(
-    table %>% transmute(group, skill = "Reading", percent = Reading, low = Reading_low, upp = Reading_upp),
-    table %>% transmute(group, skill = "Numeracy", percent = Numeracy, low = Numeracy_low, upp = Numeracy_upp)
-  ) %>%
-    mutate(skill = fct_inorder(skill)) %>%
-    ggplot(aes(x = group, y = percent)) +
-    geom_col(fill = "#0077a3", width = 0.6) +
-    geom_errorbar(aes(ymin = low, ymax = upp), width = 0.15) +
-    facet_wrap(~ skill) +
-    scale_x_discrete(labels = scales::label_wrap(14)) +
-    labs(title = title, subtitle = paste0(MY_SURVEY, ". Lines: 95% confidence intervals"),
-         x = NULL, y = "% with foundational skills",
-         caption = "Source: MICS6, children aged 7-14. Weighted.")
-}
-
-figure_difficulty <- chart_by(by_difficulty, "Foundational skills by functional difficulty")
-figure_difficulty
-ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_skills_by_difficulty.png"),
-       figure_difficulty, width = 7, height = 4.5, bg = "white")
 ```
 
-**Discuss:** do the confidence intervals overlap? The test was the same for every child: what might that mean for a child with a difficulty seeing or hearing? Write one sentence for a report, with that caveat.
+### Exercise 3.2 Draw your chart on paper
+
+Take a pen and a piece of paper. Do not use R or AI yet. **Draw** the chart you want to make from this table, and write down:
+
+1.  What is the one thing a reader should see?
+2.  What goes along the bottom, and what up the side?
+3.  Which kind of chart: bars, dots, lines? Do reading and numeracy go in one chart or side by side?
+4.  What do the colours mean?
+5.  Which text does it need: the title, the axes, the numbers on the bars, the source? Do you show the confidence intervals?
+
+**Discuss:** show your drawing to your neighbour, without explaining it. Can your neighbour tell you what the chart says? Change your drawing if not.
+
+### Exercise 3.3 Write the prompt
+
+A prompt is the text you give to the AI. The better you describe your drawing, the better the code. A good prompt has:
+
+| Part | For example |
+|----|----|
+| What you want | "Write R code with ggplot2 for a bar chart." |
+| Your data | The name of the table, the name of every column, and what one row is |
+| Your drawing | What goes on the axes, the colours, the labels, the title, the source |
+| Your rules | "Give the full code of one chart. Use only the tidyverse. Do not change the numbers." |
+| An explanation | "Explain what each line does." |
+
+**Never** paste or upload the MICS data files, or rows with the answers of children. You agreed with UNICEF not to share the data. The names of the columns are enough. A small table of results, like `by_difficulty`, is fine too.
+
+**Write** your prompt here:
+
+> *Your prompt:*
+
+### Exercise 3.4 Run it and check it
+
+**Paste** the code of the AI here and run it. Is it not what you drew? Do not start again: tell the AI what to change, for example "the numbers overlap with the lines, move them up". If you get an error, paste the error message.
+
+```{r ex-3-4}
+# The chart: call it chart_difficulty.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Save it.
+# Hint: ggsave(), as in the other tutorials.
+
+
+```
+
+**Check** before you believe a chart that AI helped you make:
+
+- [ ] The numbers in the chart are the same as in `by_difficulty`.
+- [ ] The code uses your table. It did not type in numbers or make up columns.
+- [ ] The axis for the bars starts at 0.
+- [ ] The text says who the children are, in which survey, and the source.
+- [ ] You can explain every line. If not, ask the AI what it does, then check that in R's help page (for example `?geom_errorbar`).
+
+**Discuss:**
+
+- Compare the chart with your drawing. What did the AI do that you did not ask for? What did your prompt forget to say?
+- Do the confidence intervals overlap? The test was the same for every child: what might that mean for a child who has difficulty seeing or hearing? Write one sentence for a report, with that caveat.
 
 > *Your answer:*
 
-### Exercise 3.2 In every country
+## Part 4. On your own: child labour
 
-Because the variable is in the harmonised file, the same table for every country takes a few lines. **Fill in** the group that gives one row for each survey: `survey`.
-
-```{r ex-3-2}
-fls %>%
-  filter(in_fls, functional_difficulty %in% 1:2) %>%
-  group_by(____, difficulty = as_factor(functional_difficulty)) %>%
-  summarise(reading = round(100 * weighted.mean(reading_skill, fsweight), 1), .groups = "drop") %>%
-  pivot_wider(names_from = difficulty, values_from = reading)
-```
-
-**Discuss:** do children with a functional difficulty read less well in every country? Where is the gap largest?
-
-> *Your answer:*
-
-## Part 4. The same steps for child labour
-
-### Exercise 4.1 Your turn: write the row
+### Exercise 4.1 Write the row
 
 The child labour questions are in `fs` too. Four questions ask about the past week, with 1 = yes and 2 = no. Together they say whether the child worked. The official child labour indicator goes further: it also looks at the child's age, the hours and the kind of work.
 
-| MICS name | In the past week, did the child ... |
-|---|---|
-| `CL1A` | work on a plot, farm or garden, or look after animals? |
-| `CL1B` | help in a family business? |
-| `CL1C` | produce or sell goods? |
-| `CL1X` | do any other work for income? |
+| MICS name | In the past week, did the child ...                    |
+|-----------|--------------------------------------------------------|
+| `CL1A`    | work on a plot, farm or garden, or look after animals? |
+| `CL1B`    | help in a family business?                             |
+| `CL1C`    | produce or sell goods?                                 |
+| `CL1X`    | do any other work for income?                          |
 
 You want one variable: did the child do **any** of these? In the crosswalk, `A|B` means "yes if A or B is yes", and you can join as many names as you need. **Fill in** the row:
 
 - `new_name`: child_work
-- `label`: Child worked in the past week
+- `label`: ____
 - `file`: ____
 - `mics_name`: ____
 - `exceptions`: *(leave empty)*
-- `value_labels`: 1=Worked; ____
+- `value_labels`: ____
 
 Then add it to the sheet `variables`, save, close Excel and run `run_all.R` again.
 
 ### Exercise 4.2 Check it, and make the table
 
-**Fill in** the group: `child_work`. Tunisia 2018 did not ask these questions: if that is your survey, run `MY_SURVEY <- "TUN_2023"` in the Console first.
+**Write** the code yourself: load the file again, check that `child_work` is there, count the answers in every survey, and make the table `by_work` for your survey, with reading and numeracy.
 
 ```{r ex-4-2}
-fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta") %>%
-  mutate(in_fls = age %in% 7:14 & fl_child_result %in% 1)
+# Load the file and check the new variable. Hint: Exercise 2.3.
 
-"child_work" %in% names(fls)      # must be TRUE
 
-fls %>%
-  filter(in_fls) %>%
-  count(survey, child_work = as_factor(child_work)) %>%
-  pivot_wider(names_from = child_work, values_from = n)
 
-design <- fls %>%
-  filter(survey == MY_SURVEY, fsweight > 0) %>%
-  as_survey_design(ids = psu, strata = stratum, weights = fsweight, nest = TRUE)
 
-by_work <- design %>%
-  filter(in_fls, child_work %in% 1:2) %>%
-  group_by(group = as_factor(____)) %>%
-  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE),
-            children = unweighted(n()))
-by_work
 
-figure_work <- chart_by(by_work, "Foundational skills by work in the past week")
-figure_work
-ggsave(paste0("tutorials/outputs/", MY_SURVEY, "_skills_by_work.png"),
-       figure_work, width = 7, height = 4.5, bg = "white")
+
+# The design and the table by_work. Hint: Exercise 3.1.
+
+
+
+
+
+
+
+
+
 ```
 
-**Check:** Tunisia 2018 has no answers at all (column `NA`). When a survey did not ask a question, the workflow leaves the variable empty and says so in the Console.
+**Check:** Tunisia 2018 has no answers at all (column `NA`), because it did not ask these questions. If that is your survey, use `"TUN_2023"` from here on. When a survey did not ask a question, the workflow leaves the variable empty and says so in the Console.
 
 ### Exercise 4.3 Work, school and wealth
 
-Do working children go to school, and do they come from poorer households? **Fill in** the code for the poorest quintile in `wealth_quintile`: 1.
+Do working children go to school, and do they come from poorer households? **Write** a table with one row for each group of `child_work`, and three columns: the share in school this year, the share in the poorest quintile, and the number of children.
 
 ```{r ex-4-3}
-fls %>%
-  filter(survey == MY_SURVEY, in_fls, child_work %in% 1:2) %>%
-  group_by(child_work = as_factor(child_work)) %>%
-  summarise(in_school        = 100 * weighted.mean(attended_current_year_fs %in% 1, fsweight),
-            poorest_quintile = 100 * weighted.mean(wealth_quintile %in% ____, fsweight),
-            children = n())
+# Hint: make the three groups of school participation first, as in Exercise 3.1 of 01_numeracy.Rmd.
+# Hint: 100 * weighted.mean(school_status == "In school", fsweight) gives the share in school.
+
+
+
+
+
+
+
+
+
+
+
 ```
 
-**Discuss:** does working lower learning, do children who learn less start to work, or does something else (like poverty) lead to both? Write one sentence that describes the pattern without claiming a cause.
+### Exercise 4.4 Your chart
+
+What do you want to show about child work: its link with learning, with school, or with wealth? **Draw** the chart on paper, **write** the prompt, then **run** and **check** the code.
+
+> *The one thing a reader should see:*
+>
+> *Your prompt:*
+
+```{r ex-4-4}
+# The chart: call it chart_work, and save it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```
+
+**Discuss:** does working lower learning, do children who learn less start to work, or does something else (like poverty) lead to both? Which variables would you control for in a regression, as in the bonus of Tutorial 1? Write one sentence that describes the pattern without claiming a cause.
 
 > *Your answer:*
 
 ## Extra: if you finish early, or for your project
 
-- **E.1** Both at once: in Exercise 4.2, use `group_by(group = paste(as_factor(functional_difficulty), "/", as_factor(child_work)))`. Are the children with a functional difficulty who also work furthest behind?
-- **E.2** Take a survey out: on the sheet `surveys` of the crosswalk, change `include` from `yes` to `no` for one survey, and run `run_all.R` again. That survey is no longer in the harmonised file. Change it back to `yes` when you are done.
-- **E.3** Find another variable for your project. This lists the variables in your survey's `fs.sav` whose description has a word in it; try `"homework"` or `"book"` (in the language of the survey). The variable needs the same meaning and codes in every survey you use: check the questionnaires. Then add a row to the crosswalk.
+- **E.1** Give your prompt from Exercise 3.3 to your neighbour. Do you get the same chart? If not, what was missing from the prompt?
+- **E.2** Because the variable is in the harmonised file, you can make a table for every country at once: group by `survey` and `functional_difficulty`. Where is the gap in reading largest?
+- **E.3** Take a survey out: on the sheet `surveys` of the crosswalk, change `include` from `yes` to `no` for one survey, and run `run_all.R` again. That survey is no longer in the harmonised file. Change it back to `yes` when you are done.
+- **E.4** Find another variable for your project. This lists the variables in your survey's `fs.sav` whose description has a word in it; try `"homework"` or `"book"` (in the language of the survey). The variable needs the same meaning and codes in every survey you use: check the questionnaires. Then add a row to the crosswalk.
 
-```{r extra-3}
+```{r extra-4}
 fs <- read_sav(paste0("data/raw/unicef/", MY_SURVEY, "/fs.sav"), n_max = 0)
 descriptions <- map_chr(fs, ~ attr(.x, "label") %||% "")
 descriptions[str_detect(tolower(descriptions), "homework")]

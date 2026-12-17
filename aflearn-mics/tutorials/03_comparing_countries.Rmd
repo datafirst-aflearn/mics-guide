@@ -22,246 +22,461 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, paged.print = FALSE)
 
 ## How this tutorial works
 
-You build a comparison chart, then check it against the four considerations from this morning's presentation, in the same order.
+Yesterday you looked at one country. Today you put your country next to others. That is more than putting two numbers in one chart: two countries can have the same share for different reasons, and a difference can come from the way the surveys were done. So you first make the comparison, then look behind the number, and then check what you can say.
 
 | Part | Exercises |
 |----|----|
-| 1\. Reading and numeracy side by side | 1.1 and 1.2 |
-| 2\. Check each comparison | 2.1 timing · 2.2 grade and age · 2.3 language (reading) · 2.4 completion |
-| 3\. The caveats on the chart | 3.1 |
-| 4\. From notebook to script | 4.1 and 4.2, at the start of your own project |
+| 1\. Side by side | 1.1 to 1.3 |
+| 2\. Behind the number: scores, and where children stop in reading | 2.1 and 2.2 |
+| 3\. Four checks: timing, school and grade, language, completion | 3.1 to 3.4 |
+| 4\. Compare like with like, and write the caveats | 4.1 and 4.2 |
+| 5\. From notebook to script | 5.1 and 5.2, at the start of your own project |
+| Bonus: a regression | B.1 |
 
-As on Day 2: run the chunks one at a time, in order. **Fill in** each `____`, **Check** your result, **Discuss** and write your answer under *Your answer*. The solutions are released after the tutorial. Chunks marked **Keep** hold the basics for your own project.
+As on Day 2: **Fill in** each `____`, **Write** code in the empty boxes, **Check** your result, and **Discuss** with your neighbour. Keep `01_numeracy.Rmd` and `02_reading.Rmd` open next to this file: the hints point to them. The solutions are released after the tutorial. Chunks marked **Keep** hold the basics for your own project.
 
 ## Setup
 
 Run this chunk first, every time you open the tutorial.
 
 ```{r load}
-library(tidyverse)   # tables and charts
-library(haven)       # read_dta(), and the labels of the answers
-library(srvyr)       # survey weights and confidence intervals
+# Load the three packages.
+# Hint: see the Setup of 01_numeracy.Rmd.
+
+
+
 
 options(survey.lonely.psu = "adjust")      # for strata with a single cluster
+# The look of all the charts:
+theme_set(theme_minimal(base_size = 12) + theme(legend.position = "top"))
 dir.create("tutorials/outputs", showWarnings = FALSE)   # your charts are saved here
 
-fls <- read_dta("data/final/afr-mics-harmonised-fls-v1.dta")
+# Load the harmonised file and call it fls.
+
+
 ```
 
-## Part 1. Reading and numeracy side by side
+## Part 1. Side by side
 
 ### Exercise 1.1 Choose your countries
 
-**Fill in** your own survey and four others, for example your neighbours. Leave out Sierra Leone 2017: its numeracy test is scored differently, so we do not use it in this course.
+Choose your own country and two to four others. Have a reason for each one: a neighbour, a country with the same language of instruction, or a country with a similar result in numeracy. **Fill in** the surveys.
 
-**Keep:** one of the basics for your own project. Part 4 moves it into your script.
+**Keep:** one of the basics for your own project. Part 5 moves it into your script.
 
 ```{r ex-1-1}
 count(fls, survey)
 
-MY_COUNTRIES <- c("____", "____", "____", "____", "____")
+MY_SURVEYS <- c("____", "____", "____")      # add more if you want, up to five
 
-# The country names, from the small table we made with the published figures.
-country_names <- read_csv("tutorials/published_figures.csv", show_col_types = FALSE) %>%
+# The country names, from the list of surveys in the crosswalk
+country_names <- readxl::read_excel("crosswalk/crosswalk.xlsx", sheet = "surveys") %>%
   select(survey, country)
 
 my_fls <- fls %>%
-  filter(survey %in% MY_COUNTRIES) %>%
+  filter(survey %in% MY_SURVEYS, fsweight > 0) %>%
   left_join(country_names, by = "survey") %>%
-  mutate(survey_name = paste(country, year),
-         in_fls = age %in% 7:14 & fl_child_result %in% 1,
-         # Clusters are numbered within each survey, so make them unique.
-         psu_id = paste(survey, psu))
+  mutate(survey_name = paste(country, year))
+
+count(my_fls, survey_name)
 ```
 
-### Exercise 1.2 The comparison chart
+*Sierra Leone 2017:* its numeracy test counts 19 questions, not 21. Keep that in mind when you compare it.
 
-**Fill in** the variable that gives one row per survey: `survey_name`.
+### Exercise 1.2 The table
 
-**Keep:** the table and chart work for any countries, and for any groups if you change `survey_name`.
+**Write** the design, the same as in Tutorial 1. Then **fill in** the group and the two indicators.
+
+**Keep:** this table works for any countries, and for any group if you change `survey_name`.
 
 ```{r ex-1-2}
-design <- my_fls %>%
-  as_survey_design(ids = psu_id,
-                   strata = stratum,
-                   weights = fsweight,
-                   nest = TRUE)
+# The design: the clusters, the strata and the weights.
+# Hint: see Exercise 1.4 of 01_numeracy.Rmd.
 
-headline <- design %>%
-  filter(in_fls) %>%
+
+
+
+
+comparison <- design %>%
+  filter(!is.na(reading_skill)) %>%      # children aged 7-14 who completed the assessment
   group_by(____) %>%
-  summarise(Reading  = 100 * survey_mean(reading_skill, vartype = "ci", proportion = TRUE),
-            Numeracy = 100 * survey_mean(numeracy_skill, vartype = "ci", proportion = TRUE, na.rm = TRUE))
-
-both <- bind_rows(
-  headline %>% select(survey_name, percent = Reading, low = Reading_low, upp = Reading_upp) %>% mutate(skill = "Reading"),
-  headline %>% select(survey_name, percent = Numeracy, low = Numeracy_low, upp = Numeracy_upp) %>% mutate(skill = "Numeracy")
-)
-
-# Countries sorted by reading; each dot labelled with its value.
-both <- both %>%
-  mutate(survey_name = fct_reorder(survey_name, if_else(skill == "Reading", percent, NA), .na_rm = TRUE),
-         skill = factor(skill, levels = c("Numeracy", "Reading")))
-
-chart <- ggplot(both, aes(x = percent, y = survey_name, colour = skill)) +
-  geom_linerange(aes(xmin = low, xmax = upp), linewidth = 1, alpha = 0.4,
-                 position = position_dodge(width = 0.6)) +
-  geom_point(size = 3, position = position_dodge(width = 0.6)) +
-  geom_text(aes(x = upp, label = paste0(round(percent), "%")), hjust = -0.3, size = 3.2, show.legend = FALSE,
-            position = position_dodge(width = 0.6)) +
-  scale_colour_manual(values = c(Reading = "#0077a3", Numeracy = "#f9a01b"),
-                      breaks = c("Reading", "Numeracy")) +
-  scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.12))) +
-  labs(title = "Foundational reading and numeracy skills",
-       subtitle = "Share of children aged 7-14. Lines: 95% confidence intervals",
-       x = "%", y = NULL, caption = "Source: MICS6, children aged 7-14. Weighted.") +
-  theme_minimal(base_size = 12) +
-  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-        legend.position = "top", legend.title = element_blank(),
-        panel.grid.major.y = element_blank())
-chart
+  summarise(reading  = 100 * survey_mean(____, vartype = "ci", proportion = TRUE),
+            # na.rm: in Ghana, Gambia and Lesotho some children have a reading but no numeracy result
+            numeracy = 100 * survey_mean(____, vartype = "ci", proportion = TRUE, na.rm = TRUE),
+            children = unweighted(n()))
+comparison
 ```
 
-**Discuss:** which countries can you tell apart, given the intervals? Write down two or three pairs.
+**Check:** your own country has the same two figures as yesterday.
+
+Every country is computed on its own. Do not put countries together in one average with `fsweight`: the weight makes the results right **within** a survey, but it does not know that Nigeria has many more children than Togo.
+
+### Exercise 1.3 The chart
+
+A dot for each country, with a line for its confidence interval. The countries are in alphabetical order on purpose: this is a comparison, not a league table. **Fill in** what goes along the bottom, the two ends of the line, a colour and the title.
+
+**Keep:** this chart goes with the table.
+
+```{r ex-1-3-numeracy}
+chart_numeracy <- ggplot(comparison, aes(x = ____, y = fct_rev(survey_name))) +
+  geom_linerange(aes(xmin = ____, xmax = ____), colour = "grey70", linewidth = 1.5) +
+  geom_point(colour = "____", size = 4) +
+  geom_text(aes(label = paste0(round(numeracy), "%")), vjust = -1.2, size = 3.5) +
+  scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.1))) +
+  labs(title = "____",
+       subtitle = "Share of children aged 7-14. Lines: 95% confidence intervals",
+       x = "Share of children (%)",
+       y = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_numeracy
+```
+
+Now **write** the same chart for reading.
+
+```{r ex-1-3-reading}
+# The chart: call it chart_reading.
+# Hint: copy the full code of chart_numeracy, and change it in five places.
+
+
+
+
+
+
+
+
+
+
+
+
+```
+
+If the lines of two countries do not overlap, the difference is larger than you would expect from the sampling alone. If they overlap a little, you cannot tell from the chart.
+
+**Discuss:** choose two countries with a clear difference, and two that are close together. Write them down: you come back to these pairs at the end. What do you think explains the difference?
 
 > *Your answer:*
 
-## Part 2. Check each comparison
+## Part 2. Behind the number
 
-### Exercise 2.1 Timing in the school year
+### Exercise 2.1 The numeracy scores
 
-A child tested at the end of the school year has had almost a year more teaching than a child tested at its start. The month of each child's interview is in `interview_month`. **Fill in** the month the school year starts in each of your countries (9 = September), from the survey report or the UIS data browser.
+The indicator only says how many children answered every question correctly. Are the other children close to that, or far away? **Write** the line that adds the score, then **fill in** the groups and the chart. `facet_wrap()` makes one small chart for each country.
 
-```{r ex-2-1}
-school_year_start <- tribble(
+```{r ex-2-1-chart, fig.height = 5.5}
+# Add the variable score to my_fls.
+# Hint: see Exercise 2.1 of 01_numeracy.Rmd.
+
+
+
+scores <- my_fls %>%
+  filter(!is.na(numeracy_skill)) %>%
+  count(____, ____, wt = fsweight) %>%
+  group_by(survey_name) %>%                  # so that the percentages add up to 100 in each country
+  mutate(percent = 100 * n / sum(n)) %>%
+  ungroup()
+
+chart_scores <- ggplot(scores, aes(x = ____, y = ____)) +
+  geom_col(fill = "____") +
+  facet_wrap(~ ____) +
+  labs(title = "Numeracy scores in each country",
+       subtitle = "Share of children at each score",
+       x = "____",
+       y = "____",
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_scores
+```
+
+Now the average and the median for each country, next to the indicator. **Write** the table.
+
+```{r ex-2-1-table}
+# Hint: see Exercise 2.2 of 01_numeracy.Rmd. Make the design again, because my_fls now has the score.
+# Then group by survey_name, and compute the indicator, the average and the median score.
+
+
+
+
+
+
+
+
+
+```
+
+**Discuss:** find two countries with nearly the same share of children with foundational numeracy skills. Are their scores similar too? What would a reader miss if you only showed the indicator?
+
+> *Your answer:*
+
+### Exercise 2.2 Where do children stop in reading?
+
+A child can count as 0 in reading for very different reasons. Yesterday you saw them for one country, in `reading_status`. Here the steps are put in six groups, so that you can compare countries. **Fill in** the group, the weight and the percentage, and then the chart.
+
+```{r ex-2-2, fig.width = 9, fig.height = 5}
+steps <- my_fls %>%
+  filter(!is.na(reading_skill)) %>%
+  mutate(step = case_when(
+    is.na(likestory1)          ~ "Not offered a story",
+    reading_status == 5        ~ "Did not want to read",
+    reading_status %in% c(6, 7, 9) ~ "Stopped at the practice sentence, or read no word",
+    reading_status == 10       ~ "Read less than 90% of the words",
+    reading_status %in% c(11, 12)  ~ "Read 90%, but missed a question",
+    reading_status == 13       ~ "Foundational reading skills",
+    TRUE                       ~ "No result"),
+    step = factor(step, levels = c("Not offered a story", "Did not want to read", "No result",
+                                   "Stopped at the practice sentence, or read no word",
+                                   "Read less than 90% of the words",
+                                   "Read 90%, but missed a question", "Foundational reading skills"))) %>%
+  count(____, step, wt = ____) %>%
+  group_by(survey_name) %>%
+  mutate(percent = ____) %>%
+  ungroup()
+
+chart_steps <- ggplot(steps, aes(x = ____, y = fct_rev(____), fill = ____)) +
+  geom_col(position = position_stack(reverse = TRUE)) +
+  geom_text(aes(label = if_else(percent >= 4, paste0(round(percent), "%"), "")),
+            position = position_stack(vjust = 0.5, reverse = TRUE), size = 3.2) +
+  scale_fill_manual(values = c("Not offered a story" = "#f9a01b",
+                               "Did not want to read" = "#fbd08a",
+                               "No result" = "#e5e7eb",
+                               "Stopped at the practice sentence, or read no word" = "#c7d5df",
+                               "Read less than 90% of the words" = "#9cc9de",
+                               "Read 90%, but missed a question" = "#5aa9cc",
+                               "Foundational reading skills" = "#6fb37c")) +
+  guides(fill = guide_legend(ncol = 2)) +
+  labs(title = "____",
+       x = "____",
+       y = NULL,
+       fill = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_steps
+```
+
+`%in% c(6, 7, 9)` means: the code is 6, 7 or 9. With one code you use `==`.
+
+**Discuss:** in which country do most children stop before they get a story, and in which while they are reading? Would you give the two ministries the same advice?
+
+> *Your answer:*
+
+## Part 3. Four checks
+
+Before you explain a difference between two countries, check whether it can come from **when** children were tested, **who** they are, the **language** of the story, or **who is missing**.
+
+### Exercise 3.1 Timing: when in the school year?
+
+A child tested at the end of the school year has had almost a year more teaching than a child tested at its start. The month of the interview is in `interview_mth`. The table gives the month in which the school year started for each survey.
+
+```{r ex-3-1}
+school_year <- tribble(
   ~survey,    ~start_month,
-  "____", ____,
-  "____", ____,
-  "____", ____,
-  "____", ____,
-  "____", ____,
+  "BEN_2021", 9,
+  "CAF_2018", 9,
+  "COD_2017", 9,
+  "COM_2022", 10,
+  "GHA_2017", 9,
+  "GMB_2018", 9,
+  "GNB_2018", 9,
+  "LSO_2018", 1,
+  "MDG_2018", 10,
+  "MWI_2019", 9,
+  "NGA_2021", 9,
+  "SLE_2017", 9,
+  "STP_2019", 9,
+  "SWZ_2021", 4,      # normally January, but schools started later in 2021 because of COVID-19
+  "TCD_2019", 9,
+  "TGO_2017", 9,
+  "TUN_2018", 9,
+  "TUN_2023", 9,
+  "ZWE_2019", 1
 )
 
-my_fls <- my_fls %>%
-  left_join(school_year_start, by = "survey") %>%
-  mutate(month_of_school_year = (interview_month - start_month) %% 12 + 1)   # 1 = first month
-
-my_fls %>%
-  filter(in_fls, interview_month %in% 1:12) %>%
-  count(survey_name, month_of_school_year, wt = fsweight) %>%
+timing <- my_fls %>%
+  filter(!is.na(reading_skill)) %>%
+  left_join(school_year, by = "survey") %>%
+  # The month counted from the start of the school year: 1 is the first month, 12 the last
+  mutate(school_month = (interview_mth - start_month) %% 12 + 1) %>%
+  count(survey_name, ____, wt = fsweight) %>%
   group_by(survey_name) %>%
   mutate(percent = 100 * n / sum(n)) %>%
-  ggplot(aes(x = month_of_school_year, y = survey_name, fill = percent)) +
+  ungroup()
+
+chart_timing <- ggplot(timing, aes(x = ____, y = fct_rev(survey_name), fill = ____)) +
   geom_tile(colour = "white", linewidth = 1) +
-  geom_text(aes(label = paste0(round(percent), "%"), colour = percent > 30), size = 3) +
+  geom_text(aes(label = if_else(percent >= 1, paste0(round(percent), "%"), ""), colour = percent > 40), size = 3.5) +
   scale_x_continuous(breaks = 1:12, limits = c(0.5, 12.5)) +
   scale_fill_gradient(low = "#dde8ef", high = "#145b7d", guide = "none") +
-  scale_colour_manual(values = c("#1f2937", "white"), guide = "none") +
+  scale_colour_manual(values = c("FALSE" = "black", "TRUE" = "white"), guide = "none") +
   labs(title = "When in the school year were children tested?",
        subtitle = "Share of children tested in each month of the school year",
-       x = "Month of the school year (1 = first month)", y = NULL, caption = "Source: MICS6, children aged 7-14. Weighted.") +
-  theme_minimal(base_size = 12) +
-  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-        legend.position = "top", legend.title = element_blank(),
-        panel.grid = element_blank())
+       x = "Month of the school year (1 = the first month)",
+       y = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_timing
 ```
 
-**Discuss:** which countries tested early in the school year and which late?
+**Check:** is the start month right for your own country? You know it better than the data.
+
+**Discuss:** who was tested early in the school year, and who late? Children tested in the last months are in the holidays in many countries. Take your two pairs from Exercise 1.3: could timing make the difference larger, or hide part of it?
 
 > *Your answer:*
 
-### Exercise 2.2 Grade and age
+### Exercise 3.2 Who: school and grade at each age
 
-The assessment is given at home, by age, so children out of school are part of the results. For each age, the share of children in each grade. **Fill in** the chart: `age` along the bottom, `percent` up the side, filled by `grade`.
+The assessment is given at home and by age. So children who are not in school are part of the result, and children of the same age can be in different grades. **Fill in** the condition for children who never attended (hint: Exercise 3.1 of `01_numeracy.Rmd`), and the chart: what goes along the bottom, up the side, and what the colours show.
 
-```{r ex-2-2, fig.height = 6}
-grade_by_age <- my_fls %>%
-  filter(in_fls) %>%
-  mutate(grade = case_when(
-    attended_current_year_fs %in% 2 | ever_attended %in% 2 ~ "Not in school",
-    level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 1:2 ~ "Primary 1-2",
-    level_current_year_fs_h %in% 1 & grade_current_year_fs %in% 3:4 ~ "Primary 3-4",
-    level_current_year_fs_h %in% 1:5 ~ "Primary 5 or higher",
-    TRUE ~ "Pre-primary or unknown"),
+```{r ex-3-2, fig.height = 6}
+grades <- my_fls %>%
+  filter(!is.na(reading_skill)) %>%
+  mutate(
+    grade = case_when(
+      attended_current_year_fs == 2 | ____ ~ "Not in school",
+      level_current_year_fs_h == 1 & grade_current_year_fs <= 2 ~ "Primary 1-2",
+      level_current_year_fs_h == 1 & grade_current_year_fs <= 4 ~ "Primary 3-4",
+      level_current_year_fs_h >= 1 & level_current_year_fs_h <= 5 ~ "Primary 5 or higher",
+      TRUE ~ "Pre-primary or unknown"),
     grade = factor(grade, levels = c("Not in school", "Pre-primary or unknown", "Primary 1-2",
                                      "Primary 3-4", "Primary 5 or higher"))) %>%
   count(survey_name, age, grade, wt = fsweight) %>%
   group_by(survey_name, age) %>%
-  mutate(percent = 100 * n / sum(n))
+  mutate(percent = 100 * n / sum(n)) %>%
+  ungroup()
 
-ggplot(grade_by_age, aes(x = ____, y = ____, fill = ____)) +
+chart_grades <- ggplot(grades, aes(x = ____, y = ____, fill = ____)) +
   geom_col(width = 1) +
   facet_wrap(~ survey_name) +
   scale_x_continuous(breaks = 7:14) +
   scale_fill_manual(values = c("#f9a01b", "#c7d5df", "#7ebdd8", "#2f93c0", "#145b7d")) +
   guides(fill = guide_legend(nrow = 2)) +
   labs(title = "Which grade are children in at each age?",
-       subtitle = "Orange: children not in school", x = "Age", y = "%", caption = "Source: MICS6, children aged 7-14. Weighted.") +
-  theme_minimal(base_size = 12) +
-  theme(plot.title = element_text(face = "bold"), plot.title.position = "plot",
-        plot.caption = element_text(hjust = 0, colour = "grey40"), plot.caption.position = "plot",
-        legend.position = "top", legend.title = element_blank(),
-        panel.grid = element_blank())
+       x = "Age",
+       y = "Share of children (%)",
+       fill = NULL,
+       caption = "Source: MICS6, children aged 7-14. Weighted.")
+chart_grades
 ```
 
-**Discuss:** at age 9, where are most children in each country? If one country has more 9-year-olds out of school or in Primary 1-2, what does that do to its headline?
+**Discuss:** look at age 10. Where are most children in each country? The test is at the level of grades 2 and 3. What does it do to a country's result when many 10-year-olds are not in school, or still in Primary 1-2?
 
 > *Your answer:*
 
-### Exercise 2.3 Language (reading only)
+### Exercise 3.3 Language: who was offered a story?
 
-A child only gets a story if there is one in their language, and children without a story count as 0 in reading. Numeracy is not affected. **Fill in** the share with no story in their language: `lang_mismatch %in% 1`.
+This is only about reading. Every child got the numeracy questions, but a child without a story in the right language was not asked to read, and counts as 0. **Fill in** the variable that says whether a child was offered a story, two times.
 
-```{r ex-2-3}
+```{r ex-3-3}
+# All children
 my_fls %>%
-  filter(in_fls) %>%
+  filter(!is.na(reading_skill)) %>%
   group_by(survey_name) %>%
-  summarise(no_story_in_language = 100 * weighted.mean(____, fsweight))
-```
+  summarise(method          = first(readmthd),
+            offered_a_story = 100 * weighted.mean(!is.na(____), fsweight),
+            reading         = 100 * weighted.mean(reading_skill, fsweight))
 
-**Discuss:** in which countries does language hold the reading figure down?
-
-> *Your answer:*
-
-### Exercise 2.4 Completion
-
-Of the children aged 7-14 in the FS sample, what share completed the assessment (question FL28 in the questionnaire)? **Fill in** the condition: `fl_child_result %in% 1`.
-
-```{r ex-2-4}
+# Only the children who were offered a story
 my_fls %>%
-  filter(age %in% 7:14, fsweight > 0) %>%
+  filter(!is.na(reading_skill), !is.na(____)) %>%
   group_by(survey_name) %>%
-  summarise(completed = 100 * weighted.mean(____, fsweight))
+  summarise(reading_if_offered = 100 * weighted.mean(reading_skill, fsweight),
+            children           = n())
 ```
 
-**Discuss:** if completion is lower in one country, who might be missing?
+**Discuss:** for which country does the figure change most? Remember from yesterday that the children who were offered a story are not the same mix: many of the others are not in school. So which figure do you use to compare, and what do you write next to it? Did all your countries use the same reading method?
 
 > *Your answer:*
 
-## Part 3. The caveats on the chart
+### Exercise 3.4 Completion: who is missing?
 
-### Exercise 3.1 Which differences hold up?
+The results are only about children who completed the assessment. **Write** a table with, for each country, the percentage of children aged 7-14 with each answer in `fl_child_result`.
 
-A reader sees the chart, not your tables. **Fill in** the caveats that matter for your countries, from Exercises 2.1 to 2.4.
+```{r ex-3-4}
+# Hint: filter() the ages, count() with the weight, group_by() the country, and mutate() the percentage.
 
-```{r ex-3-1}
-chart_final <- chart +
-  labs(caption = paste(
-    "Source: MICS6, children aged 7-14. Weighted.",
-    "____",
-    sep = "\n"))
-chart_final
-ggsave("tutorials/outputs/countries_side_by_side.png", chart_final,
+
+
+
+
+
+
+```
+
+**Discuss:** is the share that completed similar in your countries? Who might be missing: children who work, who live elsewhere during the school year, or who have a disability? Would that make the result look better or worse than it is?
+
+> *Your answer:*
+
+## Part 4. Compare like with like
+
+### Exercise 4.1 Children in the same grade
+
+In Exercise 3.2 you saw that children of the same age are not in the same grade everywhere. So now compare children in the **same** grade of primary school. **Write** the table and the chart: the average numeracy score in each grade, with one line for each country.
+
+```{r ex-4-1}
+# The table: call it by_grade. Keep the children in primary school (level_current_year_fs_h == 1),
+# group by survey_name and grade, and compute the average score and the number of children.
+# Leave out groups with fewer than 25 children.
+# Hint: see Exercise 3.4 of 02_reading.Rmd.
+
+
+
+
+
+
+
+
+
+
+# The chart: call it chart_by_grade.
+# Hint: start from the chart of the same exercise. Here the colour is survey_name,
+#       and you do not need scale_colour_manual().
+
+
+
+
+
+
+
+
+
+
+
+
+```
+
+**Discuss:**
+
+- Go back to your two pairs. Is the difference between the countries still there among children in the same grade? Is it larger or smaller?
+- In which grade do children reach an average of 15 questions in each country?
+- Who is not in this chart? Why do you need both comparisons, all children and children in the same grade?
+- Children aged 7-14 in Grade 1 started late or repeated. Does that differ between your countries?
+
+> *Your answer:*
+
+### Exercise 4.2 The caveats on the chart
+
+A reader sees your chart, not your tables. Choose `chart_numeracy` or `chart_reading`, copy its full code, and **write** the caveats your reader needs in the caption: at most two, the ones that change how you read **these** countries. In the text, `\n` starts a new line.
+
+```{r ex-4-2}
+# The chart: call it chart_final. Then save it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ggsave("tutorials/outputs/countries_compared.png", chart_final,
        width = 9, height = 5, bg = "white")
 ```
 
-**Discuss:** take the pairs you wrote down in Exercise 1.2. Which differences still hold up after the four checks?
+**Discuss:** write two sentences for a report about one of your pairs: one that says what the difference is, and one that says what a reader has to know. Do not rank the countries, and do not say that one school system is better: the data do not show why the results differ.
 
 > *Your answer:*
 
-## Part 4. From notebook to script
+## Part 5. From notebook to script
 
 Do this at the start of your own project time. Your project is a script, `project/own_project.R`: the same R code, without the text around it. Running it works almost as here.
 
@@ -272,23 +487,63 @@ Do this at the start of your own project time. Your project is a script, `projec
 | Results below the chunk | Tables in the Console, charts in the Plots pane |
 | The list of exercises (top right) | The list of sections (the outline button, top right) |
 
-### Exercise 4.1 Move the basics into your script
+### Exercise 5.1 Move the basics into your script
 
-1.  Open `project/own_project.R`. It already loads the data.
-2.  Copy the basics into the section `# The basics ----`. They are the chunks with a bold **Keep:** line above them, in this tutorial Exercises 1.1 and 1.2:
-    - From Exercise 1.1, the whole chunk.
-    - From Exercise 1.2, the whole chunk.
+1.  Open `project/own_project.R`. It already loads the packages and the data.
+2.  Copy the basics into the section `# The basics ----`: the chunks with a bold **Keep:** line above them. In this tutorial these are Exercise 1.1, Exercise 1.2 and the first chart of Exercise 1.3.
 3.  Run the sections one at a time with Ctrl+Alt+T, and look at the results in the Console and the Plots pane.
 4.  **Check:** restart R (Session \> Restart R), then click **Source**. The script runs to the end with no errors.
 
-### Exercise 4.2 A section of your own
+### Exercise 5.2 A section of your own
 
-Now write one section yourself, without copying a whole chunk. Add a section `# By sex ----` with reading and numeracy for your countries, by sex.
+Now write one section yourself, without copying a whole chunk. Add a section `# By sex ----` with reading and numeracy for your countries, for girls and boys.
 
-- Hint: start from the `headline` table of Exercise 1.2 and add the child's sex to `group_by()`: `group_by(survey_name, sex = as_factor(sex))`. A table is enough.
+- Hint: start from the table of Exercise 1.2 and add the child's sex to the groups: `group_by(survey_name, sex = as_factor(sex))`. A table is enough.
+
 From here the script is yours.
+
+## Bonus: a regression
+
+### Exercise B.1 The difference between countries, with control variables
+
+Yesterday you used a regression to compare groups of children in one country. It can compare countries too. Model 1 has only the country. Model 2 adds school participation and age. **Write** both models, with `score` as the result.
+
+```{r ex-b-1}
+# Step 1: make the variable school_status in my_fls.
+# Hint: see Exercise 3.1 of 01_numeracy.Rmd.
+
+
+
+
+
+
+
+# Step 2: the design, and the two models.
+# Hint: see Exercise B.1 of 01_numeracy.Rmd.
+
+
+
+
+
+
+
+
+
+
+
+```
+
+Each country is compared with the first one in the alphabet. If the confidence interval of a country does not include 0, its difference with the first country is larger than you would expect from the sampling alone.
+
+**Discuss:**
+
+- Which differences become smaller when you add school participation and age? What does that tell you?
+- Why would you be careful with `wealth_quintile` as a control variable here? Hint: the quintiles are made **within** each country.
+- What else differs between these countries that is not in the model?
+
+> *Your answer:*
 
 ## Extra: if you finish early
 
-- **E.1** The same age: run Exercise 1.2 for 10-year-olds only (`filter(in_fls, age == 10)`). Does the order of the countries change?
-- **E.2** The indicator or the score: compute the average numeracy score of each country, as in Tutorial 1, Exercise 2.1. Does the order of the countries change? UNICEF's example is Chad 2019 and Togo 2017: about the same share, different scores.
+- **E.1** The same age: make the table of Exercise 1.2 for 10-year-olds only. Do the differences between the countries change?
+- **E.2** By wealth: make the table of Exercise 1.2 by `survey_name` and `wealth_quintile`. In which country are the poorest and the richest children furthest apart?

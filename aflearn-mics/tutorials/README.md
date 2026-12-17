@@ -7,10 +7,10 @@ saved in `tutorials/outputs/`.
 
 | When | File | Parts |
 |---|---|---|
-| Day 2, morning | `01_numeracy.Rmd` | 1. Compute numeracy yourself, and check it · 2. The numeracy score: distribution, learning gap · 3. What children can and cannot do: the tasks and the 21 questions · 4. Wealth, school and numeracy |
-| Day 2, afternoon | `02_reading.Rmd` | 1. Compute reading yourself, and check it · 2. Reading the words and understanding the story · 3. Where do children stop? · 4. Reading, school and children's lives |
-| Day 3, morning | `03_comparing_countries.Rmd` | 1. Reading and numeracy side by side · 2. Check each comparison: timing, grade and age, language (reading), completion · 3. The caveats on the chart |
-| Day 4, morning | `04_adding_mics_variables.Rmd` | 1. The crosswalk · 2. Add a variable with one row · 3. Reading and numeracy by the new variable · 4. The same steps for child labour |
+| Day 2, morning | `01_numeracy.Rmd` | 1. Compute the indicator, and compare it with the Survey Findings Report · 2. Unpack it: the score, the four sub-domains, the 21 questions · 3. Numeracy, school and wealth · Bonus: a regression |
+| Day 2, afternoon | `02_reading.Rmd` | 1. The reading module in your country: method, stories, languages, who was offered a story · 2. Compute the indicator · 3. Where do children stop? · 4. Reading, school and language · Bonus: a regression |
+| Day 3, morning | `03_comparing_countries.Rmd` | 1. Side by side · 2. Behind the number: the scores, and where children stop in reading · 3. Four checks: timing, school and grade, language, completion · 4. Compare like with like, and write the caveats · 5. From notebook to script · Bonus: a regression |
+| Day 4, morning | `04_adding_mics_variables.Rmd` | 1. The crosswalk · 2. Add a variable with one row · 3. From a drawing to a chart, with the help of AI · 4. On your own: child labour |
 | Days 3 to 5 | `../project/own_project.R` | Your own analysis, and the checks before you present |
 
 ## How to work
@@ -20,15 +20,15 @@ saved in `tutorials/outputs/`.
    right of a chunk, or Ctrl+Shift+Enter.
 3. Exercises are numbered by part: Exercise 2.3 is the third exercise of Part 2. Each
    has up to three kinds of step:
-   - **Fill in**: replace each `____` in the chunk, then run it.
+   - **Fill in**: replace each `____` in the chunk, or write the code in an empty box, then
+     run it.
    - **Check**: compare your result with the one given.
    - **Discuss**: talk it over with your neighbour, then write your answer under
      *Your answer*.
 4. When every blank is filled in, click **Knit**: the report is saved in
    `tutorials/outputs/`.
 
-The solutions are released after each tutorial.
+The tutorials get harder step by step: Tutorial 1 has small blanks, later ones have more
+empty boxes, with hints that point to the exercise where you did the same before.
 
-`published_figures.csv` holds each survey's reading and numeracy figures from its Survey
-Findings Report (Tables LN.4.1 and LN.4.2), for the validation exercises, with a note
-where the workflow is known to differ from the report.
+The solutions are released after each tutorial.
